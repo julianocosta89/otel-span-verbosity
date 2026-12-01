@@ -113,10 +113,11 @@ h3{font-size:18px;margin:0 0 6px}
 .cards{display:grid;gap:10px}
 details.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 details.item[open]{border-color:var(--blue)}
-details.item summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+details.item summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:10.5rem minmax(0,1fr) 7.5rem;gap:16px;align-items:center}
+details.item summary .pill{justify-self:end}
 details.item summary::-webkit-details-marker{display:none}
 details.item summary:hover{background:var(--surface-2)}
-.repo{font-family:var(--mono);font-size:12px;color:var(--ink-3);min-width:96px}
+.repo{font-family:var(--mono);font-size:12px;color:var(--ink-3);min-width:0}
 .item .ttl{font-weight:600;line-height:1.35;min-width:0}
 .item .ttl small{display:block;font-weight:400;color:var(--ink-3);font-size:13px}
 .item .body{padding:0 16px 16px;color:var(--ink-2);font-size:15px;border-top:1px solid var(--line)}
