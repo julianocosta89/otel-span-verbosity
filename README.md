@@ -1,4 +1,4 @@
-# Spans need a volume knob
+# Trace verbosity in OpenTelemetry
 
 An interactive brief on span verbosity in OpenTelemetry: the history of past proposals, the gap compared with logs/metrics/events, per-language fragmentation, a proposal, and the objections to expect.
 
