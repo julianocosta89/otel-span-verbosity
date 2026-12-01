@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spans need a volume knob</title>
+<meta name="description" content="The history of span verbosity proposals in OpenTelemetry, the gap it leaves, and a pitch for a trace verbosity level.">
+<style>
+:root{
+  --bg:#fbfaf7; --surface:#ffffff; --surface-2:#f3f1ec; --ink:#1b1d22; --ink-2:#4a4f5a; --ink-3:#7a808c;
+  --line:#e3e0d8; --accent:#4f46e5; --accent-soft:#eceafe; --warn:#b45309; --warn-soft:#fdf1e2;
+  --ok:#15803d; --ok-soft:#e5f5ea; --bad:#b91c1c; --bad-soft:#fbe9e9; --muted-soft:#eeeef0;
+  --shadow:0 1px 2px rgba(20,20,30,.05),0 4px 16px rgba(20,20,30,.05);
+  --radius:14px; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111318; --surface:#181b22; --surface-2:#1f232c; --ink:#eceef2; --ink-2:#b7bcc7; --ink-3:#848a97;
+  --line:#2b303b; --accent:#8b85ff; --accent-soft:#25234a; --warn:#f0a35b; --warn-soft:#3a2a17;
+  --ok:#5fcf87; --ok-soft:#173222; --bad:#f08080; --bad-soft:#3a1c1c; --muted-soft:#262a33;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25); color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#111318; --surface:#181b22; --surface-2:#1f232c; --ink:#eceef2; --ink-2:#b7bcc7; --ink-3:#848a97;
+  --line:#2b303b; --accent:#8b85ff; --accent-soft:#25234a; --warn:#f0a35b; --warn-soft:#3a2a17;
+  --ok:#5fcf87; --ok-soft:#173222; --bad:#f08080; --bad-soft:#3a1c1c; --muted-soft:#262a33;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25); color-scheme:dark;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding:.1em .35em;border-radius:5px;overflow-wrap:anywhere}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;max-width:1240px;margin:0 auto;padding:0 24px}
+nav.toc{position:sticky;top:0;align-self:start;height:100vh;padding:40px 0;display:flex;flex-direction:column;gap:4px}
+.toc .brand{font-weight:700;font-size:14px;letter-spacing:.02em;margin-bottom:18px;color:var(--ink)}
+.toc .brand span{color:var(--accent)}
+.toc a{display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:14px;padding:6px 10px;border-radius:8px;text-decoration:none;transition:.15s}
+.toc a .n{font-family:var(--mono);font-size:11px;width:20px;color:var(--ink-3)}
+.toc a:hover{color:var(--ink);background:var(--surface-2)}
+.toc a.active{color:var(--accent);background:var(--accent-soft);font-weight:600}
+.toc a.active .n{color:var(--accent)}
+.toc .spacer{flex:1}
+.theme-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+main{padding:40px 0 120px;min-width:0}
+section{padding:56px 0 24px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0;padding-top:24px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+h1{font-size:clamp(34px,5vw,56px);line-height:1.05;letter-spacing:-.025em;margin:0 0 18px}
+h1 em{font-style:normal;color:var(--accent)}
+h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.015em;line-height:1.2;margin:0 0 10px}
+h3{font-size:18px;margin:0 0 6px}
+.lede{font-size:19px;color:var(--ink-2);max-width:62ch;margin:0 0 28px}
+.sub{color:var(--ink-2);max-width:68ch;margin:0 0 28px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:32px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:34px;letter-spacing:-.02em;line-height:1.1}
+.stat span{color:var(--ink-2);font-size:14px}
+.callout{border-radius:var(--radius);padding:16px 18px;margin:18px 0;border:1px solid var(--line);background:var(--surface)}
+.callout.warn{background:var(--warn-soft);border-color:transparent}
+.callout.warn strong{color:var(--warn)}
+.callout.accent{background:var(--accent-soft);border-color:transparent}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--muted-soft);color:var(--ink-2);white-space:nowrap}
+.pill.open{background:var(--ok-soft);color:var(--ok)}
+.pill.merged{background:var(--accent-soft);color:var(--accent)}
+.pill.closed{background:var(--muted-soft);color:var(--ink-3)}
+.pill.stale{background:var(--warn-soft);color:var(--warn)}
+
+/* Signals */
+.signals{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.sig{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);position:relative}
+.sig .ic{font-family:var(--mono);font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.08em}
+.sig h3{font-size:22px;margin:6px 0 10px}
+.sig .mech{font-family:var(--mono);font-size:13px;color:var(--ok);background:var(--ok-soft);display:inline-block;padding:3px 8px;border-radius:6px;margin-bottom:10px}
+.sig p{margin:0;color:var(--ink-2);font-size:14px}
+.sig.gap{border:2px dashed var(--bad);background:var(--bad-soft)}
+.sig.gap .mech{color:var(--bad);background:transparent;border:1px solid var(--bad)}
+
+/* Timeline */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--ink-3)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.timeline{position:relative;margin-left:8px;padding-left:28px;border-left:2px solid var(--line)}
+.tl{position:relative;margin:0 0 22px}
+.tl::before{content:"";position:absolute;left:-36px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--surface);border:3px solid var(--ink-3)}
+.tl[data-kind="win"]::before{border-color:var(--ok)}
+.tl[data-kind="stall"]::before{border-color:var(--warn)}
+.tl[data-kind="hook"]::before{border-color:var(--accent);background:var(--accent)}
+.tl[data-kind="now"]::before{border-color:var(--accent);background:var(--accent);box-shadow:0 0 0 6px var(--accent-soft)}
+.tl .date{font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.tl .t{font-weight:600}
+.tl p{margin:2px 0 0;color:var(--ink-2);font-size:14px;max-width:70ch}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--ink-3);margin:-6px 0 22px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:3px solid}
+
+/* Discussions */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.search{flex:1 1 240px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px}
+.count{font-size:13px;color:var(--ink-3)}
+.cards{display:grid;gap:10px}
+details.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+details.item summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+details.item summary::-webkit-details-marker{display:none}
+details.item summary:hover{background:var(--surface-2)}
+.repo{font-family:var(--mono);font-size:12px;color:var(--ink-3);min-width:96px}
+.item .ttl{font-weight:600;line-height:1.35}
+.item .ttl small{display:block;font-weight:400;color:var(--ink-3);font-size:13px}
+.item .body{padding:0 16px 16px 16px;color:var(--ink-2);font-size:15px;border-top:1px solid var(--line)}
+.item .body p{margin:12px 0 8px}
+.rank{font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:4px}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tab{border:0;background:none;font:inherit;font-size:14px;padding:10px 14px;color:var(--ink-3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.panel ul{margin:8px 0 0;padding-left:20px} .panel li{margin:6px 0}
+.meter{display:flex;gap:4px;margin:14px 0 4px}
+.meter span{height:8px;flex:1;border-radius:4px;background:var(--line)}
+.meter span.on{background:var(--warn)}
+.meter-label{font-size:12px;color:var(--ink-3)}
+
+/* Proposal */
+.asks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:20px}
+.ask{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.ask .k{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:700}
+.ask p{margin:6px 0 0;color:var(--ink-2);font-size:14px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.split>div{min-width:0}
+.code{position:relative;background:#0f1117;color:#e6e8ee;border-radius:var(--radius);padding:18px 18px 16px;overflow-x:auto;font:13px/1.65 var(--mono)}
+.code .c{color:#7f889a} .code .k{color:#a5b4fc} .code .v{color:#86efac}
+.code .tag{position:absolute;top:10px;right:12px;font:11px var(--sans);color:#7f889a;text-transform:uppercase;letter-spacing:.08em}
+.levels{display:grid;gap:8px}
+.lvl{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.15s}
+.lvl b{font-family:var(--mono);font-size:13px}
+.lvl span{font-size:14px;color:var(--ink-2)}
+.lvl.sel{border-color:var(--accent);background:var(--accent-soft)}
+.trace-demo{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.span{display:flex;align-items:center;gap:10px;font:13px var(--mono);margin:4px 0;transition:opacity .25s, max-height .25s}
+.span .bar{height:18px;border-radius:4px;background:var(--accent);opacity:.85}
+.span[data-k="internal"] .bar{background:var(--warn)}
+.span[data-k="detail"] .bar{background:var(--ink-3)}
+.span.off{opacity:.15}
+.span .lab{color:var(--ink-2);white-space:nowrap}
+
+/* Objections */
+.objs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.obj{perspective:1200px;min-height:210px;cursor:pointer;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit}
+.obj .inner{position:relative;width:100%;height:100%;min-height:210px;transition:transform .5s;transform-style:preserve-3d}
+.obj.flip .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:var(--radius);padding:18px;border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+.face.front{background:var(--surface)}
+.face.back{background:var(--accent-soft);transform:rotateY(180deg);border-color:transparent}
+.face .who{font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.face .q{font-size:17px;font-weight:600;line-height:1.35}
+.face .hint{margin-top:auto;font-size:12px;color:var(--ink-3)}
+.face.back p{margin:0;font-size:14.5px;color:var(--ink)}
+.face.back .who{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.obj .inner{transition:none}}
+
+/* People */
+.people{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.col h3{display:flex;align-items:center;gap:8px}
+.col h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.col.c h3::before{background:var(--warn)}
+.person{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.person:first-of-type{border-top:0}
+.person img{width:36px;height:36px;border-radius:50%;background:var(--surface-2);flex:none}
+.person b{display:block;font-size:14px}
+.person span{font-size:13.5px;color:var(--ink-2)}
+footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:var(--ink-3);font-size:13px}
+
+.mobile-nav{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:0;padding:0 16px}
+  nav.toc{display:none}
+  .mobile-nav{display:flex;position:sticky;top:0;z-index:5;gap:6px;overflow-x:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .mobile-nav a{flex:none;font-size:13px;color:var(--ink-2);padding:5px 10px;border-radius:999px;border:1px solid var(--line);text-decoration:none}
+  .mobile-nav a.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .split,.people{grid-template-columns:1fr}
+  html{scroll-padding-top:64px}
+  details.item summary{grid-template-columns:1fr auto}
+  .repo{grid-column:1/-1;min-width:0}
+}
+</style>
+</head>
+<body>
+
+<div class="mobile-nav" id="mnav"></div>
+
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Sections">
+  <div class="brand">span<span>.</span>verbosity</div>
+  <a href="#top"><span class="n">00</span>Overview</a>
+  <a href="#gap"><span class="n">01</span>The gap</a>
+  <a href="#timeline"><span class="n">02</span>Timeline</a>
+  <a href="#discussions"><span class="n">03</span>Prior discussions</a>
+  <a href="#languages"><span class="n">04</span>Fragmentation</a>
+  <a href="#proposal"><span class="n">05</span>The proposal</a>
+  <a href="#objections"><span class="n">06</span>Objections</a>
+  <a href="#people"><span class="n">07</span>People</a>
+  <div class="spacer"></div>
+  <button class="theme-btn" id="themeBtn" type="button">Toggle theme</button>
+</nav>
+
+<main>
+<!-- 00 -->
+<section id="top">
+  <p class="eyebrow">OpenTelemetry · Spec SIG pitch · Dec 2026</p>
+  <h1>Spans need a <em>volume knob</em>.</h1>
+  <p class="lede">Logs have severity. Metrics have opt-in. Events are moving to severity. Traces have nothing, so default auto-instrumentation sends everything, and every language invents its own switches to turn the noise down.</p>
+  <div class="stats">
+    <div class="stat"><b>4+</b><span>prior attempts since 2021</span></div>
+    <div class="stat"><b>0</b><span>rejected on design. All went stale</span></div>
+    <div class="stat"><b>3 / 4</b><span>signals already have a default-off story</span></div>
+    <div class="stat"><b>7</b><span>languages, each with its own noise knobs</span></div>
+  </div>
+  <div class="callout accent"><strong>The ask in one line:</strong> let instrumentation say "this span is detail", and let users set a threshold in <code>TracerConfig</code> / declarative config, in the same way as <code>minimum_severity</code> for logs and the <code>OptIn</code> advisory for metrics.</div>
+</section>
+
+<!-- 01 -->
+<section id="gap">
+  <p class="eyebrow">01 · The gap</p>
+  <h2>Tracing is the last signal without a default-off mechanism</h2>
+  <p class="sub">Each signal got its mechanism in the last ~18 months. Spans are the gap that <a href="https://github.com/open-telemetry/semantic-conventions/issues/4236">semconv#4236</a> runs into: semconv can't mark a span as opt-in, because the Tracing API has nothing to map it to.</p>
+  <div class="signals">
+    <div class="sig"><div class="ic">Logs</div><h3>Severity threshold</h3><div class="mech">LoggerConfig.minimum_severity</div><p>Merged 2025-09 in <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/4612">spec#4612</a>. Chosen over a processor-based approach. <a href="https://github.com/open-telemetry/opentelemetry-specification/issues/5373">#5373</a> adds an instrumentation-supplied default.</p></div>
+    <div class="sig"><div class="ic">Metrics</div><h3>Opt-in instruments</h3><div class="mech">OptIn advisory</div><p>Merged 2026-10-24 in <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/4809">spec#4809</a>. The SIG asked to explore level-based config "for metrics and spans".</p></div>
+    <div class="sig"><div class="ic">Events</div><h3>Severity-based opt-in</h3><div class="mech">severity → DEBUG/TRACE</div><p>In progress: <a href="https://github.com/open-telemetry/opentelemetry-specification/issues/5345">spec#5345</a> and <a href="https://github.com/open-telemetry/semantic-conventions/issues/4237">semconv#4237</a>.</p></div>
+    <div class="sig gap"><div class="ic">Traces</div><h3>Nothing</h3><div class="mech">TracerConfig.enabled only</div><p>On/off per scope (<a href="https://github.com/open-telemetry/opentelemetry-specification/pull/3877">spec#3877</a>). No level, no opt-in, no advisory. 0 spans in semconv use <code>opt_in</code>.</p></div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section id="timeline">
+  <p class="eyebrow">02 · Timeline</p>
+  <h2>Five years of almost</h2>
+  <p class="sub">Filter by repository. The idea keeps coming back, and each time it stalls or gets narrowed down to an on/off switch.</p>
+  <div class="filters" id="tlFilters"></div>
+  <div class="legend">
+    <span><i style="border-color:var(--warn)"></i>stalled / closed stale</span>
+    <span><i style="border-color:var(--ok)"></i>landed: adjacent mechanism</span>
+    <span><i style="border-color:var(--accent);background:var(--accent)"></i>hook for the pitch</span>
+    <span><i style="border-color:var(--ink-3)"></i>context</span>
+  </div>
+  <div class="timeline" id="tl"></div>
+</section>
+
+<!-- 03 -->
+<section id="discussions">
+  <p class="eyebrow">03 · Prior discussions</p>
+  <h2>Everything already said about this</h2>
+  <p class="sub">Ranked by relevance. Click any row for what was proposed, who said what, and how it ended.</p>
+  <div class="toolbar">
+    <input class="search" id="q" type="search" placeholder="Search issues, people, ideas…" aria-label="Search discussions">
+    <div class="filters" id="dFilters" style="margin:0"></div>
+    <span class="count" id="dCount"></span>
+  </div>
+  <div class="cards" id="dList"></div>
+</section>
+
+<!-- 04 -->
+<section id="languages">
+  <p class="eyebrow">04 · Fragmentation</p>
+  <h2>Every language built its own volume knob</h2>
+  <p class="sub">"Fix it in the instrumentation" is what has happened for years. This is the result: a different set of switches in every SDK, with different defaults.</p>
+  <div class="tabs" role="tablist" id="langTabs"></div>
+  <div class="panel" id="langPanel" role="tabpanel"></div>
+</section>
+
+<!-- 05 -->
+<section id="proposal">
+  <p class="eyebrow">05 · The proposal</p>
+  <h2>Additive, per scope, decided when the span is created</h2>
+  <p class="sub">The level is applied in the same place as <code>TracerConfig.enabled</code> today: before the span exists. No span means no context, so child spans attach to the nearest recorded ancestor. Traces stay intact without processors or re-parenting.</p>
+  <div class="asks">
+    <div class="ask"><div class="k">A · Advisory</div><h3>Instrumentation declares a level</h3><p>A span or tracer advisory ("detailed", or opt-in) defined in semconv. Mirrors the metrics <code>OptIn</code> and the proposed <code>GetLogger</code> severity default. This is the <code>span_advisory</code> lmolkova floated.</p></div>
+    <div class="ask"><div class="k">B · Threshold</div><h3>Users set a minimum</h3><p>A new field in <code>TracerConfig</code> and declarative config, analogous to <code>LoggerConfig.minimum_severity</code>. Additive to the stable API.</p></div>
+    <div class="ask"><div class="k">C · Overrides</div><h3>Per scope, not one global switch</h3><p>The Collector's metric levels were called "crude" (<a href="https://github.com/open-telemetry/opentelemetry-collector/issues/10769">collector#10769</a>). Per-scope overrides are part of v1.</p></div>
+  </div>
+
+  <div class="split">
+    <div>
+      <h3 style="margin-bottom:10px">Try it: pick a level</h3>
+      <div class="levels" id="levels">
+        <div class="lvl" data-l="0" tabindex="0" role="button"><b>none</b><span>Propagate context only. Nothing recorded.</span></div>
+        <div class="lvl sel" data-l="1" tabindex="0" role="button"><b>basic</b><span>Entry and exit points: SERVER, CLIENT, PRODUCER, CONSUMER, plus root INTERNAL work such as jobs.</span></div>
+        <div class="lvl" data-l="2" tabindex="0" role="button"><b>detailed</b><span>Plus semconv-flagged detail: middleware, controllers, views, DNS, TLS, connect.</span></div>
+      </div>
+      <div class="trace-demo" id="demo" aria-label="Example trace"></div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:10px">What config could look like</h3>
+<pre class="code"><span class="tag">illustrative</span><span class="k">tracer_provider</span>:
+  <span class="k">tracer_configurator/development</span>:
+    <span class="k">default_config</span>:
+      <span class="k">minimum_level</span>: <span class="v">basic</span>      <span class="c"># new, like minimum_severity</span>
+    <span class="k">tracers</span>:
+      - <span class="k">name</span>: <span class="v">io.opentelemetry.express</span>
+        <span class="k">config</span>:
+          <span class="k">minimum_level</span>: <span class="v">detailed</span> <span class="c"># per-scope override</span>
+      - <span class="k">name</span>: <span class="v">io.opentelemetry.fs</span>
+        <span class="k">config</span>:
+          <span class="k">enabled</span>: <span class="v">false</span>         <span class="c"># exists today</span></pre>
+      <div class="callout warn"><strong>Naming caution.</strong> The Collector already has <code>service::telemetry::traces::level</code> (<code>none|basic</code>, <a href="https://github.com/open-telemetry/opentelemetry-collector/issues/10890">collector#10890</a>) for its own traces. Avoid <code>telemetry.traces.level</code> in the SDK.</div>
+      <div class="callout"><strong>Why not "just drop INTERNAL spans"?</strong> INTERNAL ≠ low value: scheduled jobs and root work are INTERNAL (<a href="https://github.com/open-telemetry/opentelemetry-specification/issues/4179">spec#4179</a>). Some users want <em>more</em> INTERNAL spans (<a href="https://github.com/open-telemetry/opentelemetry-java-instrumentation/issues/6529">java#6529</a>). A level covers both.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section id="objections">
+  <p class="eyebrow">06 · Objections</p>
+  <h2>What will be said, and what to say back</h2>
+  <p class="sub">Each card is an objection raised in a past thread. Click it to flip to the response.</p>
+  <div class="objs" id="objs"></div>
+</section>
+
+<!-- 07 -->
+<section id="people">
+  <p class="eyebrow">07 · People</p>
+  <h2>Who has a stake in this</h2>
+  <p class="sub">Based on positions taken in the threads above. People change their minds, so treat this as a starting point.</p>
+  <div class="people">
+    <div class="col"><h3>Aligned so far</h3><div id="pA"></div></div>
+    <div class="col c"><h3>Raised concerns</h3><div id="pC"></div></div>
+  </div>
+  <footer>
+    Research compiled 2026-12-01 from the issue trackers of opentelemetry-specification, semantic-conventions, oteps, opentelemetry-configuration, opentelemetry-collector, community, weaver and the language instrumentation repos. Positions are paraphrased from public GitHub threads. Some searches hit GitHub's rate limit, so a few obscure threads may be missing.
+  </footer>
+</section>
+</main>
+</div>
+
+<script>
+const GH='https://github.com/open-telemetry/';
+const L=(r,n,t='issues')=>GH+r+'/'+t+'/'+n;
+
+/* ---------- Timeline ---------- */
+const TL=[
+ {d:'2021',repo:'oteps',k:'stall',t:'OTEP #158: Dynamic span creation vs propagation',u:L('oteps',158,'pull'),p:'Levels PROPAGATION_ONLY / EXTERNAL_SPANS / ALL_SPANS. yurishkuro: the level would need to travel with the trace. Closed when it went stale.'},
+ {d:'2021',repo:'spec',k:'ctx',t:'spec#1588: Samplers can\'t see instrumentation scope',u:L('opentelemetry-specification',1588),p:'Still open. One reason sampling is a poor home for verbosity.'},
+ {d:'2023-02',repo:'spec',k:'stall',t:'spec#3205: "Equivalent of logLevel for spans"',u:L('opentelemetry-specification',3205),p:'45 comments, 31 reactions. The most upvoted item on the topic.'},
+ {d:'2023',repo:'semconv',k:'ctx',t:'weaver#406: "requirement levels don\'t apply to traces"',u:'https://github.com/open-telemetry/weaver/issues/406',p:'The historical counter-position: either you track an operation or you don\'t.'},
+ {d:'2024-01',repo:'lang',k:'win',t:'Java agent 2.0: controller and view spans off by default',u:'https://github.com/open-telemetry/opentelemetry-java-instrumentation/issues/9787',p:'Made opt-in because no semconv covers them. Hibernate, Hystrix and Twilio follow in 3.0.'},
+ {d:'2024-04',repo:'spec',k:'win',t:'spec#3877: Scope config (TracerConfig.enabled) merged',u:L('opentelemetry-specification',3877,'pull'),p:'Turns off a scope without breaking traces. "Expected to evolve over time."'},
+ {d:'2024',repo:'collector',k:'ctx',t:'collector#10890: service::telemetry::traces::level',u:L('opentelemetry-collector',10890),p:'none|basic, for the Collector\'s own traces. Precedent, and a naming clash.'},
+ {d:'2025-06',repo:'semconv',k:'ctx',t:'semconv#1192: .NET DNS/TLS/connect spans',u:L('semantic-conventions',1192,'pull'),p:'"Detailed" spans that are default-off only because they sit on separate ActivitySources.'},
+ {d:'2025-09',repo:'spec',k:'win',t:'spec#4612: LoggerConfig minimum_severity merged',u:L('opentelemetry-specification',4612,'pull'),p:'Logs get a severity threshold. The template for spans.'},
+ {d:'2026',repo:'community',k:'ctx',t:'OTel Unplugged roadmap vote: TRACE_LEVEL #18',u:L('community',3253),p:'"Add a flag to control tracing verbosity": 15 points (2%). Demand exists, but it was not a top priority.'},
+ {d:'2026-06',repo:'semconv',k:'ctx',t:'semconv#3810: signal requirement levels doc',u:L('semantic-conventions',3810,'pull'),p:'Defines Recommended and Opt-In for signals, but not how opt-in is configured.'},
+ {d:'2026-10-06',repo:'semconv',k:'stall',t:'semconv#4183 closed: opt-in spans via samplers',u:L('semantic-conventions',4183,'pull'),p:'Can\'t work: the default sampler is ParentBased(AlwaysOn).'},
+ {d:'2026-10-12',repo:'spec',k:'stall',t:'spec#3205 and spec#3983 closed as not planned',u:L('opentelemetry-specification',3983),p:'Both closed when they went stale. Not rejected on design.'},
+ {d:'2026-10-20',repo:'semconv',k:'hook',t:'semconv#4236: remove requirement_level from spans?',u:L('semantic-conventions',4236),p:'dashpole: no opt-in in the Tracing API. lmolkova: opt-in spans make sense long term; "one day we might get span_advisory".'},
+ {d:'2026-10-24',repo:'spec',k:'win',t:'spec#4809: OptIn metric advisory merged',u:L('opentelemetry-specification',4809,'pull'),p:'The SIG asks for opt-in to be consistent across signals.'},
+ {d:'2026-12',repo:'spec',k:'now',t:'Spec SIG: pitch a span verbosity level',u:'#proposal',p:'Close the gap: advisory + threshold + per-scope overrides.'},
+];
+const REPOS={all:'All',spec:'Spec',semconv:'Semconv',oteps:'OTEPs',lang:'Languages',collector:'Collector',community:'Community'};
+function renderTL(f){
+  document.getElementById('tl').innerHTML=TL.filter(x=>f==='all'||x.repo===f).map(x=>
+   `<div class="tl" data-kind="${x.k}"><div class="date">${x.d}</div><div class="t"><a href="${x.u}" ${x.u[0]==='#'?'':'target="_blank" rel="noopener"'}>${x.t}</a></div><p>${x.p}</p></div>`).join('');
+}
+function chips(el,opts,cb){
+  el.innerHTML=Object.entries(opts).map(([k,v],i)=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${i===0}">${v}</button>`).join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));cb(b.dataset.k)});
+}
+chips(document.getElementById('tlFilters'),REPOS,renderTL);renderTL('all');
+
+/* ---------- Discussions ---------- */
+const D=[
+ {r:'spec',n:'#3205',u:L('opentelemetry-specification',3205),t:'Equivalent of "logLevel" for spans',s:'stale',m:'Opened 2023-02 by svrnm · closed not planned 2026-10-12 · 45 comments',b:'Proposed a debug/info/warn/error-style level on spans, so detail can be dropped or sampled per level. brettmc (PHP) suggested <code>OTEL_TRACE_VERBOSITY</code> = quiet/minimal/normal/detailed; cyrille-leclerc noted that the Jenkins plugin already does something similar. <b>ericmustin</b> was against it: dropping middle spans breaks traces, and noise should be fixed in each instrumentation. <b>lmolkova</b>: samplers can\'t suppress spans, so a new "suppressed" outcome would be needed. GC triage: helpful, but "not something we can prioritise now". Closed when it went stale.'},
+ {r:'semconv',n:'#4236',u:L('semantic-conventions',4236),t:'Remove requirement_level from Events and Spans',s:'open',m:'Opened 2026-10-20 by dashpole · untriaged',b:'Proposes removing signal-level opt-in from spans because the Tracing API has no Opt-In parameter "and there are no plans to add one"; 0 spans and 0 events use <code>opt_in</code>. <b>lmolkova</b>: "In the long term, opt-in spans make sense: low level protocol noise, IO access…" and floats a <code>span_advisory</code>. <b>This is the hook for the pitch.</b>'},
+ {r:'spec',n:'#3983',u:L('opentelemetry-specification',3983),t:'Should tracers/loggers/meters be enabled by default',s:'stale',m:'lmolkova · closed not planned 2026-10-12 · 11 comments',b:'Floated "client spans on, internal off". <b>trask</b>: the Java agent already keeps INTERNAL-producing instrumentations off by default, except scheduled jobs. <b>tedsuo</b> / austinlparker: on-by-default matters for discoverability. lmolkova: changing defaults is breaking, but verbosity could help.'},
+ {r:'oteps',n:'#158',u:L('oteps',158,'pull'),t:'Configuration of Dynamic Span Creation vs Propagation',s:'closed',m:'2021 · closed stale',b:'Levels <code>PROPAGATION_ONLY</code>, <code>EXTERNAL_SPANS</code> (INTERNAL off), <code>ALL_SPANS</code>, set at runtime per service. <b>yurishkuro</b>: the level would need to travel with the trace context. The closest precedent to this pitch.'},
+ {r:'spec',n:'#3867 / #3877',u:L('opentelemetry-specification',3877,'pull'),t:'Scope config: turn off spans without breaking traces',s:'merged',m:'jack-berg · merged 2024-04-08',b:'Added <code>TracerConfig.enabled</code>. A disabled tracer creates no span, so children attach to the nearest enabled ancestor. jack-berg showed that samplers can\'t do this. The config was designed to "evolve over time". lmolkova: with verbosity, "the default would be a specific level, not everything". Go folks raised that tracers are cached, so runtime changes are hard.'},
+ {r:'spec',n:'#4809',u:L('opentelemetry-specification',4809,'pull'),t:'Add OptIn metric advisory parameter',s:'merged',m:'dashpole · merged 2026-10-24',b:'Metrics get default-off instruments. Spec meeting feedback asked for opt-in to be consistent across signals, and to explore "level-based configuration… for metrics and spans".'},
+ {r:'spec',n:'#4828',u:L('opentelemetry-specification',4828),t:'View-based metric levels',s:'open',m:'dashpole · open',b:'Basic/Detailed presets built on Views. Cites #3205 and the Collector levels. Deliberately avoids levels in the API, warning of "severity sprawl".'},
+ {r:'spec',n:'#4612',u:L('opentelemetry-specification',4612,'pull'),t:'LoggerConfig minimum_severity and trace_based',s:'merged',m:'trask · merged 2025-09-23',b:'Severity threshold per logger. Chosen over the processor-based alternative (#4611). The structural template for a span threshold.'},
+ {r:'spec',n:'#5373 / #5345',u:L('opentelemetry-specification',5345),t:'Instrumentation-default severity; generic opt-in for events',s:'open',m:'open',b:'Logs and events are converging on "severity + instrumentation-supplied default". This is the same ask as for spans, on the other signals. pellared prefers opt-in at the library level.'},
+ {r:'semconv',n:'#4183',u:L('semantic-conventions',4183,'pull'),t:'Opt-In spans via Tracer.Enabled + samplers',s:'closed',m:'DylanRussell · closed unmerged 2026-10-06',b:'Closed within an hour. Review noted it can\'t keep spans off by default, because the default sampler is <code>ParentBased(AlwaysOn)</code>. Direct evidence that the API has no mechanism.'},
+ {r:'oteps',n:'#172',u:L('oteps',172,'pull'),t:'Instrumentation layers and suppressing duplicates',s:'closed',m:'lmolkova · closed',b:'Defines the "suppressed span" (never becomes current) concept that a verbosity level would build on.'},
+ {r:'spec',n:'#1588',u:L('opentelemetry-specification',1588),t:'Instrumentation scope and resource not available to samplers',s:'open',m:'open since 2021 · 35 comments',b:'One reason sampling is a weak place for verbosity. Revived in 2026 alongside the new span <code>type</code> field.'},
+ {r:'semconv',n:'#674 / #1315',u:L('semantic-conventions',674),t:'Nested CLIENT spans; INTERNAL vs CLIENT for GenAI',s:'open',m:'#674 open · #1315 closed (30 comments)',b:'"Should both be recorded by default?" Only ever solved per domain. lmolkova listed the existing workarounds: suppression of nested HTTP spans, Java suppression by span kind, and per-tracer disable.'},
+ {r:'semconv',n:'#1192',u:L('semantic-conventions',1192,'pull'),t:'.NET DNS, TLS, connect, connection-wait spans',s:'merged',m:'merged 2025-06-19',b:'"Detailed" spans that are default-off only because they live on separate experimental ActivitySources, not because of any semconv level.'},
+ {r:'config',n:'#334 / #545',u:L('opentelemetry-configuration',334),t:'Presets and common instrumentation settings',s:'open',m:'opentelemetry-configuration',b:'jack-berg is against "presets": the config should be "what you see is what you get". He did float a general <code>default_instrumentation_stability_threshold</code>. Kielek and pellared are skeptical of common instrumentation settings (#545).'},
+ {r:'weaver',n:'#406',u:'https://github.com/open-telemetry/weaver/issues/406',t:'Requirement levels and traces',s:'closed',m:'2023',b:'Oberon00: requirement levels don\'t apply to traces, because "either you track a certain operation or not". The historical counter-position.'},
+ {r:'community',n:'#3253',u:L('community',3253),t:'OTel Unplugged roadmap voting results',s:'closed',m:'2026',b:'OPENTELEMETRY_TRACE_LEVEL ("Add a flag to control tracing verbosity") placed #18 with 15 points (2%).'},
+];
+const SL={open:'open',merged:'merged',closed:'closed',stale:'closed · stale'};
+const DR={all:'All',spec:'spec',semconv:'semconv',oteps:'oteps',config:'config',weaver:'weaver',community:'community'};
+let dRepo='all';
+function renderD(){
+  const q=document.getElementById('q').value.toLowerCase().trim();
+  const rows=D.map((x,i)=>({...x,i})).filter(x=>(dRepo==='all'||x.r===dRepo)&&(!q||(x.t+x.b+x.m+x.n).toLowerCase().includes(q)));
+  document.getElementById('dCount').textContent=rows.length+' of '+D.length;
+  document.getElementById('dList').innerHTML=rows.map(x=>`<details class="item"><summary><span class="repo"><span class="rank">${String(x.i+1).padStart(2,'0')}</span>${x.r} ${x.n}</span><span class="ttl">${x.t}<small>${x.m}</small></span><span class="pill ${x.s}">${SL[x.s]}</span></summary><div class="body"><p>${x.b}</p><a href="${x.u}" target="_blank" rel="noopener">Open on GitHub →</a></div></details>`).join('')||'<p class="sub">No matches.</p>';
+}
+chips(document.getElementById('dFilters'),DR,k=>{dRepo=k;renderD()});
+document.getElementById('q').addEventListener('input',renderD);renderD();
+
+/* ---------- Languages ---------- */
+const LANG=[
+ {n:'Java',noise:2,knobs:['<code>otel.instrumentation.common.controller-telemetry.enabled</code> / <code>view-telemetry.enabled</code>: off since 2.0','<code>span-suppression-strategy</code> = semconv / span-kind / none','<code>[name].enabled</code>: Hibernate, Hystrix and Twilio disabled by default in 3.0'],ev:[['java#9787','https://github.com/open-telemetry/opentelemetry-java-instrumentation/issues/9787','Controller/view spans made opt-in; "may disable more in the future"'],['java#6529','https://github.com/open-telemetry/opentelemetry-java-instrumentation/issues/6529','Counter-demand: users asking for more INTERNAL spans']]},
+ {n:'JavaScript',noise:5,knobs:['<code>OTEL_NODE_ENABLED_INSTRUMENTATIONS</code> / <code>OTEL_NODE_DISABLED_INSTRUMENTATIONS</code>','express/koa <code>ignoreLayers</code>, <code>ignoreLayersType</code>','graphql <code>depth</code>, <code>mergeItems</code>, <code>ignoreTrivialResolveSpans</code>','<code>requireParentSpan</code>: true in ioredis, false in fs and pg, absent in net/dns'],ev:[['js#344','https://github.com/open-telemetry/opentelemetry-js-contrib/issues/344','Inconsistent requireParentSpan defaults (30 comments)'],['js#3660','https://github.com/open-telemetry/opentelemetry-js-contrib/issues/3660','net/dns turn DB heartbeats into floods of single-span traces'],['js#3881','https://github.com/open-telemetry/opentelemetry-js-contrib/issues/3881','Duplicate middleware spans on Express 5']]},
+ {n:'Python',noise:4,knobs:['<code>exclude_spans</code> on ASGI / FastAPI','<code>OTEL_PYTHON_ASGI_EXCLUDE_SPANS</code> (added Nov 2026)','<code>OTEL_PYTHON_DISABLED_INSTRUMENTATIONS</code>'],ev:[['python#831','https://github.com/open-telemetry/opentelemetry-python-contrib/issues/831','Hello-world FastAPI endpoint produces 3 spans (22 comments)'],['python#2343','https://github.com/open-telemetry/opentelemetry-python-contrib/issues/2343','"asgi is extremely noisy"']]},
+ {n:'.NET',noise:2,knobs:['Opt-in <code>AddSource</code>: only what you add','Per-instrumentation <code>Filter</code> callbacks','<code>OTEL_DOTNET_AUTO_TRACES_{ID}_INSTRUMENTATION_ENABLED</code>'],ev:[['semconv#1192','https://github.com/open-telemetry/semantic-conventions/pull/1192','Detailed HTTP spans live on separate experimental ActivitySources']]},
+ {n:'Ruby',noise:3,knobs:['Per-instrumentation config options'],ev:[['ruby#35','https://github.com/open-telemetry/opentelemetry-ruby-contrib/issues/35','blumamir: per-instrumentation config "is what we\'ve done so far in node"']]},
+ {n:'PHP',noise:4,knobs:['<code>OTEL_PHP_DISABLED_INSTRUMENTATIONS</code>: whole packages only'],ev:[['spec#3205','https://github.com/open-telemetry/opentelemetry-specification/issues/3205','Original motivation: noisy PHP auto-instrumentation']]},
+ {n:'Collector',noise:1,knobs:['<code>service::telemetry::metrics::level</code> = none / basic / normal / detailed','<code>service::telemetry::traces::level</code> = none / basic'],ev:[['collector#10769','https://github.com/open-telemetry/opentelemetry-collector/issues/10769','Levels are "quite crude"; requests for per-item overrides (28 comments)']]},
+];
+const tabs=document.getElementById('langTabs');
+tabs.innerHTML=LANG.map((l,i)=>`<button class="tab" role="tab" aria-selected="${i===0}" data-i="${i}">${l.n}</button>`).join('');
+function renderLang(i){const l=LANG[i];
+ document.getElementById('langPanel').innerHTML=`<h3>${l.n}: existing knobs</h3><ul>${l.knobs.map(k=>`<li>${k}</li>`).join('')}</ul>
+ <div class="meter">${[1,2,3,4,5].map(n=>`<span class="${n<=l.noise?'on':''}"></span>`).join('')}</div><div class="meter-label">Fragmentation of the knobs (editorial estimate)</div>
+ <h3 style="margin-top:18px">Evidence</h3><ul>${l.ev.map(e=>`<li><a href="${e[1]}" target="_blank" rel="noopener">${e[0]}</a>: ${e[2]}</li>`).join('')}</ul>`;}
+tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;tabs.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t===b));renderLang(+b.dataset.i)});
+renderLang(0);
+
+/* ---------- Level demo ---------- */
+const SP=[
+ {l:'GET /orders  SERVER',k:'entry',d:0,w:100,min:1},
+ {l:'express middleware: cors',k:'detail',d:1,w:6,min:2},
+ {l:'express middleware: auth',k:'detail',d:1,w:10,min:2},
+ {l:'OrdersController.list',k:'internal',d:1,w:70,min:2},
+ {l:'dns.lookup db',k:'detail',d:2,w:4,min:2},
+ {l:'SELECT orders  CLIENT',k:'entry',d:2,w:30,min:1},
+ {l:'view render',k:'detail',d:2,w:12,min:2},
+ {l:'POST /pricing  CLIENT',k:'entry',d:2,w:22,min:1},
+];
+function renderDemo(lvl){
+ document.getElementById('demo').innerHTML=SP.map(s=>{
+  const on=lvl>=s.min; const depth=on?s.d:s.d;
+  return `<div class="span ${on?'':'off'}" data-k="${s.k}" style="padding-left:${s.d*18}px"><div class="bar" style="width:${Math.max(s.w*1.6,8)}px"></div><span class="lab">${s.l}</span></div>`}).join('')+
+  `<p class="meter-label" style="margin:10px 0 0">${SP.filter(s=>lvl>=s.min).length} of ${SP.length} spans recorded. Faded spans are never created, so their children attach to the nearest recorded ancestor.</p>`;
+}
+const lv=document.getElementById('levels');
+function pick(el){lv.querySelectorAll('.lvl').forEach(x=>x.classList.toggle('sel',x===el));renderDemo(+el.dataset.l)}
+lv.addEventListener('click',e=>{const el=e.target.closest('.lvl');if(el)pick(el)});
+lv.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('lvl')){e.preventDefault();pick(e.target)}});
+renderDemo(1);
+
+/* ---------- Objections ---------- */
+const OB=[
+ {w:'ericmustin · #3205; dyladan · #3991',q:'Dropping middle spans breaks traces.',a:'The level is applied when the span is created, through TracerConfig / Tracer.Enabled, so no context exists. Same semantics as enabled=false today (#3867). No processor, no re-parenting.'},
+ {w:'dashpole · #4828; pdelewski · #3205',q:'Who decides what "debug" means? Severity sprawl.',a:'A small fixed set (e.g. basic / detailed), defined by semconv per span type, not by each library. Per-scope overrides for the rest.'},
+ {w:'ericmustin, pellared',q:'Just fix noisy instrumentation in each library.',a:'That has been the approach for 3+ years. The result is the fragmentation in section 04: a different set of switches in every package and language.'},
+ {w:'tedsuo, austinlparker · #3983',q:'On-by-default matters for discoverability.',a:'Phase 1 keeps today\'s output as the default level. Only semconv-flagged detail moves to opt-in, which matches what the Java agent already does.'},
+ {w:'lmolkova · #3983',q:'Changing defaults is a breaking change.',a:'Ship the mechanism first (additive to a stable API). Move defaults per instrumentation under the existing stability rules.'},
+ {w:'jack-berg · config#334',q:'Presets go against "what you see is what you get".',a:'It is a threshold, like LoggerConfig.minimum_severity, not a preset bundle. Every scope\'s effective setting stays explicit.'},
+ {w:'yurishkuro · OTEP #158',q:'The level should travel with the trace.',a:'Out of scope for v1, which is per process. Note it as future work; a propagated level can build on the same advisory.'},
+ {w:'MadVikingGod · #3877',q:'Go caches tracers, so runtime config changes are hard.',a:'The same constraint already applies to TracerConfig.enabled. A level adds no new problem.'},
+];
+document.getElementById('objs').innerHTML=OB.map(o=>`<button class="obj" type="button" aria-label="Objection: ${o.q.replace(/"/g,'&quot;')}. Click to see response."><div class="inner"><div class="face front"><span class="who">${o.w}</span><span class="q">“${o.q}”</span><span class="hint">Click to flip ↻</span></div><div class="face back"><span class="who">Response</span><p>${o.a}</p><span class="hint">Click to flip back ↻</span></div></div></button>`).join('');
+document.getElementById('objs').addEventListener('click',e=>{const b=e.target.closest('.obj');if(b)b.classList.toggle('flip')});
+
+/* ---------- People ---------- */
+const PA=[['lmolkova','Opt-in spans as a long-term goal; floated span_advisory (#4236)'],['dashpole','Wants consistency across signals; authored #4236, #4809, #4828'],['trask','Java agent already keeps INTERNAL-only instrumentations off'],['svrnm','Original author of #3205'],['brettmc','Proposed OTEL_TRACE_VERBOSITY (#3205)'],['cyrille-leclerc','Jenkins plugin already has span verbosity']];
+const PC=[['ericmustin','Broken traces; levels for spans are an "anti-pattern"'],['tedsuo','On-by-default for discoverability'],['austinlparker','On-by-default for discoverability'],['jack-berg','Against presets in config; owns TracerConfig'],['pellared','Prefers opt-in at the library level'],['Kielek','Common instrumentation settings add complexity']];
+const pr=a=>a.map(([u,s])=>`<div class="person"><img src="https://github.com/${u}.png?size=72" alt="" loading="lazy"><div><b><a href="https://github.com/${u}" target="_blank" rel="noopener">${u}</a></b><span>${s}</span></div></div>`).join('');
+document.getElementById('pA').innerHTML=pr(PA);document.getElementById('pC').innerHTML=pr(PC);
+
+/* ---------- Nav: scrollspy, mobile, theme ---------- */
+const links=[...document.querySelectorAll('#toc a')];
+document.getElementById('mnav').innerHTML=links.map(a=>`<a href="${a.getAttribute('href')}">${a.textContent.replace(/^\d+/,'')}</a>`).join('');
+const mlinks=[...document.querySelectorAll('#mnav a')];
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const id='#'+e.target.id;
+  links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')===id));
+  mlinks.forEach(a=>{const on=a.getAttribute('href')===id;a.classList.toggle('active',on);if(on)a.scrollIntoView({block:'nearest',inline:'center'})});}})},{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('main section').forEach(s=>obs.observe(s));
+const root=document.documentElement;
+try{const t=localStorage.getItem('theme');if(t)root.dataset.theme=t}catch(e){}
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme=dark?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}});
+</script>
+</body>
+</html>
