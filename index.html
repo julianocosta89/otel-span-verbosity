@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spans need a volume knob</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="The history of span verbosity proposals in OpenTelemetry, the gap it leaves, and a pitch for a trace verbosity level.">
 <style>
 /* OpenTelemetry palette: blue #425CC7, yellow #F5A800 */
@@ -36,8 +39,9 @@ code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding
 .layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;max-width:1240px;margin:0 auto;padding:0 24px}
 nav.toc{position:sticky;top:0;align-self:start;height:100vh;padding:40px 0;display:flex;flex-direction:column;gap:4px}
 .toc .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.brand{font-weight:700;font-size:14px;letter-spacing:.02em;color:var(--ink)}
-.brand span{color:var(--yellow)}
+.brand{font-weight:700;font-size:14px;letter-spacing:.02em;color:var(--ink);display:flex;align-items:center;gap:8px}
+.brand img{width:20px;height:20px}
+.brand b{color:var(--yellow)}
 .toc a{display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:14px;padding:6px 10px;border-radius:8px;text-decoration:none;transition:.15s}
 .toc a .n{font-family:var(--mono);font-size:11px;width:20px;color:var(--ink-3)}
 .toc a:hover{color:var(--ink);background:var(--surface-2)}
@@ -153,20 +157,74 @@ details.item summary:hover{background:var(--surface-2)}
 .code{position:relative;background:#0f1530;color:#e6e8ee;border-radius:var(--radius);padding:18px 18px 16px;overflow-x:auto;font:13px/1.65 var(--mono);margin:0}
 .code .c{color:#7f88a3} .code .k{color:#9fb1ff} .code .v{color:#ffc845}
 .code .tag{position:absolute;top:10px;right:12px;font:11px var(--sans);color:#7f88a3;text-transform:uppercase;letter-spacing:.08em}
+/* Playground */
+.playground{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:8px}
+.pg-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);min-width:0}
+.pg-card h3{margin-bottom:4px}
+.pg-card .hint{font-size:13px;color:var(--ink-3);margin:0 0 12px}
 .levels{display:grid;gap:8px}
-.lvl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.15s}
-.lvl b{font-family:var(--mono);font-size:13px}
-.lvl span{font-size:14px;color:var(--ink-2)}
-.lvl.sel{border-color:var(--blue);background:var(--blue-soft)}
-.trace-demo{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;overflow:hidden}
-.span{display:flex;align-items:center;gap:10px;font:12.5px var(--mono);margin:4px 0;transition:opacity .25s;min-width:0}
-.span .bar{height:16px;border-radius:4px;background:var(--blue);flex:none}
-.span[data-k="internal"] .bar{background:var(--yellow)}
-.span[data-k="detail"] .bar{background:var(--ink-3)}
-.span.off{opacity:.15}
-.span .lab{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.keys{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-3);margin-top:10px}
-.keys i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.lvl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:11px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.15s;text-align:left;font:inherit;color:inherit;width:100%}
+.lvl:hover{border-color:var(--blue)}
+.lvl:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.lvl .dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:600 11px var(--mono);color:var(--ink-3)}
+.lvl b{display:block;font-family:var(--mono);font-size:14px}
+.lvl small{display:block;font-size:13px;color:var(--ink-2);line-height:1.4}
+.lvl .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lvl .cnt{font:12px var(--mono);color:var(--ink-3);white-space:nowrap}
+#cfg{white-space:pre-wrap;overflow-wrap:anywhere}
+.lvl[aria-checked="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.lvl[aria-checked="true"] .dot{background:var(--blue);border-color:var(--blue);color:#fff}
+.lvl.below .dot{border-color:var(--blue);color:var(--blue)}
+.slider{width:100%;margin:14px 0 2px;accent-color:var(--blue)}
+.ticks{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--ink-3)}
+.credit{font-size:12.5px;color:var(--ink-3);margin-top:12px}
+.cfg-tabs{display:flex;gap:4px;margin:0 0 10px;flex-wrap:wrap}
+.cfg-tab{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+.cfg-tab[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.code .hl{border-radius:3px;animation:flash 1.4s ease-out}
+@keyframes flash{from{background:rgba(245,168,0,.5)}to{background:transparent}}
+.records{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.records li{display:flex;gap:8px;align-items:flex-start;color:var(--ink-2)}
+.records li i{flex:none;width:10px;height:10px;border-radius:3px;margin-top:6px}
+.records li.no{opacity:.45;text-decoration:line-through}
+.t1{background:var(--blue)} .t2{background:var(--yellow)}
+.t3{background:repeating-linear-gradient(135deg,var(--blue) 0 3px,color-mix(in srgb,var(--blue) 35%,transparent) 3px 6px)}
+
+.trace{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.trace-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.trace-head h3{margin:0}
+.tstat{display:flex;align-items:center;gap:10px;font:13px var(--mono);color:var(--ink-2)}
+.tstat .m{width:120px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.tstat .m span{display:block;height:100%;background:var(--blue);transition:width .35s}
+.trace-scroll{overflow-x:auto}
+.tgrid{min-width:520px}
+.axis,.row{display:grid;grid-template-columns:250px minmax(0,1fr)}
+.axis{font:11px var(--mono);color:var(--ink-3);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}
+.axis .lane{position:relative;height:16px}
+.axis .lane span{position:absolute;transform:translateX(-50%)}
+.axis .lane span:first-child{transform:none}
+.axis .lane span:last-child{transform:translateX(-100%)}
+.row{align-items:center;height:32px;border-radius:6px;cursor:pointer;transition:opacity .3s,background .15s;outline:none}
+.row:hover,.row:focus-visible{background:var(--surface-2)}
+.row.sel{background:var(--blue-soft)}
+.row .name{display:flex;align-items:center;gap:8px;font:12.5px var(--mono);white-space:nowrap;overflow:hidden;min-width:0;transition:padding-left .35s ease;padding-right:8px}
+.row .name span.n{overflow:hidden;text-overflow:ellipsis}
+.kind{font:10px var(--mono);padding:1px 5px;border-radius:4px;background:var(--muted-soft);color:var(--ink-3);flex:none}
+.row .lane{position:relative;height:100%;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:25% 100%}
+.row .bar{position:absolute;top:9px;height:14px;border-radius:4px;min-width:3px;transition:opacity .3s}
+.row.off{opacity:.16}
+.row.off .bar{filter:grayscale(1)}
+.row.added .bar{animation:grow .5s ease-out}
+@keyframes grow{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
+.inspect{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--surface-2);font-size:14px;color:var(--ink-2);min-height:48px}
+.inspect b{color:var(--ink)}
+.inspect .reparent{color:var(--yellow-ink);font-weight:600}
+.legend2{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink-3);margin-top:12px}
+.legend2 i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.info{display:flex;gap:12px;margin-top:16px;padding:16px 18px;border-radius:var(--radius);background:var(--blue-soft);border-left:4px solid var(--blue)}
+.info svg{flex:none;width:20px;height:20px;color:var(--blue);margin-top:2px}
+.info p{margin:4px 0 0;color:var(--ink-2);font-size:14.5px}
+@media (prefers-reduced-motion:reduce){.row .name,.row,.row.added .bar,.code .hl{transition:none;animation:none}}
 
 /* Objections */
 .objs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
@@ -208,7 +266,10 @@ footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:v
   .mobile-nav{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
   .mobile-nav a{flex:none;font-size:13px;color:var(--ink-2);padding:5px 10px;border-radius:999px;border:1px solid var(--line);text-decoration:none}
   .mobile-nav a.active{background:var(--blue);color:#fff;border-color:var(--blue)}
-  .split,.people{grid-template-columns:minmax(0,1fr)}
+  .split,.people,.playground{grid-template-columns:minmax(0,1fr)}
+  .axis,.row{grid-template-columns:175px minmax(0,1fr)}
+  .tgrid{min-width:440px}
+  .row .name .kind{display:none}
   html{scroll-padding-top:64px}
   details.item summary{grid-template-columns:minmax(0,1fr) auto}
   .repo{grid-column:1/-1;min-width:0}
@@ -230,7 +291,7 @@ footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:v
 <div class="layout">
 <nav class="toc" id="toc" aria-label="Sections">
   <div class="top">
-    <div class="brand">span<span>.</span>verbosity</div>
+    <div class="brand"><img src="favicon.svg" alt=""><span class="bt">span<b>.</b>verbosity</span></div>
     <button class="icon-btn theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
   </div>
   <a href="#top"><span class="n">00</span>Overview</a>
@@ -339,32 +400,46 @@ footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:v
     <div class="ask"><div class="k">C · Overrides</div><h3>Per scope, not one global switch</h3><p>The Collector's metric levels were called "crude" (<a href="https://github.com/open-telemetry/opentelemetry-collector/issues/10769" target="_blank" rel="noopener">collector#10769</a>). Per-scope overrides are part of v1.</p></div>
   </div>
 
-  <div class="split">
-    <div>
-      <h3 style="margin-bottom:10px">Try it: pick a level</h3>
-      <div class="levels" id="levels">
-        <div class="lvl" data-l="0" tabindex="0" role="button"><b>none</b><span>Propagate context only. Nothing recorded.</span></div>
-        <div class="lvl sel" data-l="1" tabindex="0" role="button"><b>basic</b><span>Entry and exit points: SERVER, CLIENT, PRODUCER, CONSUMER, plus root INTERNAL work such as jobs.</span></div>
-        <div class="lvl" data-l="2" tabindex="0" role="button"><b>detailed</b><span>Plus semconv-flagged detail: middleware, controllers, views, DNS, TLS, connect.</span></div>
+  <h3 style="margin-top:8px">Try it: <code>OTEL_TRACE_VERBOSITY</code></h3>
+  <p class="sub" style="margin-bottom:14px">Pick a level, drag the slider, or use the arrow keys. The config and the trace below update together. Click any span in the trace to see why it is (or isn't) recorded.</p>
+  <div class="playground">
+    <div class="pg-card">
+      <div class="levels" id="levels" role="radiogroup" aria-label="Trace verbosity level"></div>
+      <input class="slider" id="slider" type="range" min="0" max="3" step="1" value="2" aria-label="Trace verbosity level">
+      <div class="ticks"><span>none</span><span>minimal</span><span>default</span><span>detailed</span></div>
+      <p class="credit">Level names follow <a href="https://github.com/open-telemetry/opentelemetry-specification/issues/3205#issuecomment-1431388771" target="_blank" rel="noopener">brettmc's suggestion on #3205</a> (quiet → <code>none</code>, normal → <code>default</code>).</p>
+    </div>
+    <div class="pg-card">
+      <h3>What config could look like</h3>
+      <p class="hint">Illustrative. Neither the variable nor the field exists in the spec yet.</p>
+      <div class="cfg-tabs" role="tablist">
+        <button class="cfg-tab" type="button" role="tab" aria-selected="true" data-t="env">Environment variable</button>
+        <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-t="yaml">Declarative config</button>
       </div>
-      <div class="trace-demo" id="demo" aria-label="Example trace"></div>
+      <pre class="code" id="cfg"></pre>
+      <ul class="records" id="records"></ul>
     </div>
-    <div>
-      <h3 style="margin-bottom:10px">What config could look like</h3>
-<pre class="code"><span class="tag">illustrative</span><span class="k">tracer_provider</span>:
-  <span class="k">tracer_configurator/development</span>:
-    <span class="k">default_config</span>:
-      <span class="k">minimum_level</span>: <span class="v">basic</span>      <span class="c"># new, like minimum_severity</span>
-    <span class="k">tracers</span>:
-      - <span class="k">name</span>: <span class="v">io.opentelemetry.express</span>
-        <span class="k">config</span>:
-          <span class="k">minimum_level</span>: <span class="v">detailed</span> <span class="c"># per-scope override</span>
-      - <span class="k">name</span>: <span class="v">io.opentelemetry.fs</span>
-        <span class="k">config</span>:
-          <span class="k">enabled</span>: <span class="v">false</span>         <span class="c"># exists today</span></pre>
-      <div class="callout warn"><strong>Naming caution.</strong> The Collector already has <code>service::telemetry::traces::level</code> (<code>none|basic</code>, <a href="https://github.com/open-telemetry/opentelemetry-collector/issues/10890" target="_blank" rel="noopener">collector#10890</a>) for its own traces. Avoid <code>telemetry.traces.level</code> in the SDK.</div>
-      <div class="callout"><strong>Why not "just drop INTERNAL spans"?</strong> INTERNAL ≠ low value: scheduled jobs and root work are INTERNAL (<a href="https://github.com/open-telemetry/opentelemetry-specification/issues/4179" target="_blank" rel="noopener">spec#4179</a>, <a href="https://github.com/open-telemetry/opentelemetry-specification/issues/3983#issuecomment-2040642014" target="_blank" rel="noopener">trask on #3983</a>). Some users want <em>more</em> INTERNAL spans (<a href="https://github.com/open-telemetry/opentelemetry-java-instrumentation/issues/6529" target="_blank" rel="noopener">java#6529</a>). A level covers both.</div>
+  </div>
+
+  <div class="trace">
+    <div class="trace-head">
+      <h3>Example trace: <code>GET /orders</code></h3>
+      <div class="tstat"><span id="tcount"></span><span class="m"><span id="tmeter"></span></span></div>
     </div>
+    <div class="trace-scroll"><div class="tgrid" id="tgrid" role="list"></div></div>
+    <div class="legend2">
+      <span><i class="t1"></i>minimal: SERVER / CLIENT entry and exit</span>
+      <span><i class="t2"></i>default: middleware</span>
+      <span><i class="t3"></i>detailed: DNS and TCP connect</span>
+      <span style="opacity:.6">faded: not created at this level</span>
+    </div>
+    <div class="inspect" id="inspect" aria-live="polite"></div>
+  </div>
+
+  <div class="info" role="note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <div><strong>Why not "just drop INTERNAL spans"?</strong>
+      <p>INTERNAL ≠ low value: scheduled jobs and root work are INTERNAL (<a href="https://github.com/open-telemetry/opentelemetry-specification/issues/4179" target="_blank" rel="noopener">spec#4179</a>, <a href="https://github.com/open-telemetry/opentelemetry-specification/issues/3983#issuecomment-2040642014" target="_blank" rel="noopener">trask on #3983</a>). Some users want <em>more</em> INTERNAL spans (<a href="https://github.com/open-telemetry/opentelemetry-java-instrumentation/issues/6529" target="_blank" rel="noopener">java#6529</a>). In the trace above, middleware and DNS/TCP spans are both INTERNAL, but they belong to different levels. A level covers both cases; a span-kind filter can't.</p></div>
   </div>
 </section>
 
@@ -546,33 +621,105 @@ document.getElementById('apList').innerHTML=AP.map((x,i)=>`<article class="ap" i
  <div class="meter">${[1,2,3,4,5].map(n=>`<span class="${n<=x.noise?'on':''}"></span>`).join('')}</div><div class="meter-label">How fragmented the knobs are (editorial estimate)</div>
 </article>`).join('');
 
-/* ---------- Level demo ---------- */
-const SP=[
- {l:'GET /orders  SERVER',k:'entry',d:0,w:100,min:1},
- {l:'middleware: cors',k:'detail',d:1,w:6,min:2},
- {l:'middleware: auth',k:'detail',d:1,w:10,min:2},
- {l:'OrdersController.list',k:'internal',d:1,w:70,min:2},
- {l:'dns.lookup db',k:'detail',d:2,w:4,min:2},
- {l:'SELECT orders  CLIENT',k:'entry',d:2,w:30,min:1},
- {l:'view render',k:'detail',d:2,w:12,min:2},
- {l:'POST /pricing  CLIENT',k:'entry',d:2,w:22,min:1},
+/* ---------- Verbosity playground ---------- */
+const LV=[
+ {k:'none',d:'Context propagation only. Nothing recorded.'},
+ {k:'minimal',d:'Entry and exit: SERVER, CLIENT, PRODUCER, CONSUMER, root jobs.'},
+ {k:'default',d:'minimal + framework middleware.'},
+ {k:'detailed',d:'default + DNS lookup and TCP connect.'},
 ];
-function renderDemo(lvl){
- document.getElementById('demo').innerHTML=SP.map(s=>{const on=lvl>=s.min;
-  return `<div class="span ${on?'':'off'}" data-k="${s.k}" style="padding-left:${s.d*14}px"><div class="bar" style="width:${Math.max(s.w*0.4,3)}%"></div><span class="lab">${s.l}</span></div>`}).join('')+
-  `<div class="keys"><span><i style="background:var(--blue)"></i>entry/exit</span><span><i style="background:var(--yellow)"></i>INTERNAL</span><span><i style="background:var(--ink-3)"></i>detail</span></div>`+
-  `<p class="meter-label" style="margin:8px 0 0">${SP.filter(s=>lvl>=s.min).length} of ${SP.length} spans recorded. Faded spans are never created, so their children attach to the nearest recorded ancestor.</p>`;
+const TIER={1:'minimal',2:'default',3:'detailed'};
+const TS=[ // id, name, kind, tier, parent, start, duration (ms)
+ ['s1','GET /orders','SERVER',1,null,0,120],
+ ['m1','middleware - cors','INTERNAL',2,'s1',2,3],
+ ['m2','middleware - auth','INTERNAL',2,'s1',6,34],
+ ['c1','POST /auth/verify','CLIENT',1,'m2',8,30],
+ ['d1','dns.lookup auth-svc','INTERNAL',3,'c1',8,3],
+ ['n1','tcp.connect auth-svc:443','INTERNAL',3,'c1',11,6],
+ ['m3','middleware - router','INTERNAL',2,'s1',42,76],
+ ['q1','SELECT orders','CLIENT',1,'m3',46,28],
+ ['d2','dns.lookup db','INTERNAL',3,'q1',46,2],
+ ['n2','tcp.connect db:5432','INTERNAL',3,'q1',48,5],
+ ['p1','POST /pricing','CLIENT',1,'m3',78,34],
+ ['d3','dns.lookup pricing-svc','INTERNAL',3,'p1',78,3],
+ ['n3','tcp.connect pricing-svc:443','INTERNAL',3,'p1',81,7],
+].map(([id,n,kind,tier,parent,st,du])=>({id,n,kind,tier,parent,st,du}));
+const byId=Object.fromEntries(TS.map(s=>[s.id,s]));
+const TOTAL=120;
+let level=2, prevLevel=2, selSpan='c1', cfgTab='env';
+const on=(s,l=level)=>l>=s.tier;
+const effParent=s=>{let p=s.parent?byId[s.parent]:null;while(p&&!on(p))p=p.parent?byId[p.parent]:null;return p};
+const depth=s=>{let d=0,p=effParent(s);while(p){d++;p=effParent(p)}return d};
+
+const lvEl=document.getElementById('levels'), slider=document.getElementById('slider');
+lvEl.innerHTML=LV.map((x,i)=>`<button class="lvl" type="button" role="radio" data-l="${i}"><span class="dot">${i}</span><span><span class="top"><b>${x.k}</b><span class="cnt">${TS.filter(s=>on(s,i)).length} spans</span></span><small>${x.d}</small></span></button>`).join('');
+
+function renderCfg(changed){
+ const k=LV[level].k, hl=s=>changed?`<span class="hl">${s}</span>`:s;
+ const env=`<span class="c"># proposed (brettmc, #3205)</span>
+OTEL_TRACE_VERBOSITY=${hl(`<span class="v">${k}</span>`)}
+<span class="c"># none | minimal | default | detailed</span>`;
+ const yaml=`<span class="k">tracer_provider</span>:
+  <span class="k">tracer_configurator/development</span>:
+    <span class="k">default_config</span>:
+      <span class="k">verbosity</span>: ${hl(`<span class="v">${k}</span>`)}  <span class="c"># new</span>
+    <span class="k">tracers</span>:  <span class="c"># per-scope</span>
+      - <span class="k">name</span>: <span class="v">io.opentelemetry.fs</span>
+        <span class="k">config</span>:
+          <span class="k">enabled</span>: <span class="v">false</span> <span class="c"># exists today</span>`;
+ document.getElementById('cfg').innerHTML=(cfgTab==='env'?env:yaml);
+ document.getElementById('records').innerHTML=[
+  ['t1','SERVER and CLIENT spans',1],['t2','Middleware spans',2],['t3','DNS lookup and TCP connect spans',3]
+ ].map(([c,t,tier])=>`<li class="${level>=tier?'':'no'}"><i class="${c}"></i>${t}${level>=tier?'':' (not created)'}</li>`).join('');
 }
-const lv=document.getElementById('levels');
-function pick(el){lv.querySelectorAll('.lvl').forEach(x=>x.classList.toggle('sel',x===el));renderDemo(+el.dataset.l)}
-lv.addEventListener('click',e=>{const el=e.target.closest('.lvl');if(el)pick(el)});
-lv.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('lvl')){e.preventDefault();pick(e.target)}});
-renderDemo(1);
+function renderTrace(){
+ const g=document.getElementById('tgrid');
+ const ticks=[0,30,60,90,120].map(t=>`<span style="left:${t/TOTAL*100}%">${t}ms</span>`).join('');
+ g.innerHTML=`<div class="axis"><span>span</span><span class="lane">${ticks}</span></div>`+TS.map(s=>{
+  const o=on(s), added=o&&!on(s,prevLevel);
+  return `<div class="row ${o?'':'off'} ${added?'added':''} ${s.id===selSpan?'sel':''}" role="listitem" tabindex="0" data-id="${s.id}">
+   <div class="name" style="padding-left:${(o?depth(s):depthAll(s))*16+6}px"><span class="kind">${s.kind}</span><span class="n">${s.n}</span></div>
+   <div class="lane"><div class="bar t${s.tier}" style="left:${s.st/TOTAL*100}%;width:${s.du/TOTAL*100}%"></div></div></div>`}).join('');
+ const n=TS.filter(s=>on(s)).length;
+ document.getElementById('tcount').textContent=`${n} of ${TS.length} spans`;
+ document.getElementById('tmeter').style.width=(n/TS.length*100)+'%';
+ renderInspect();
+}
+function depthAll(s){let d=0,p=s.parent;while(p){d++;p=byId[p].parent}return d}
+function renderInspect(){
+ const s=byId[selSpan], el=document.getElementById('inspect');
+ if(!s){el.textContent='Click a span to inspect it.';return}
+ const parent=s.parent?byId[s.parent]:null, ep=effParent(s);
+ let msg=`<b>${s.n}</b> · ${s.kind} · ${s.du} ms · recorded from <code>${TIER[s.tier]}</code> up. `;
+ if(level===0) msg+='At <code>none</code> nothing is recorded; the trace context still propagates to downstream services.';
+ else if(!on(s)) msg+=`Not created at <code>${LV[level].k}</code>: no span and no context, so its children attach to the nearest recorded ancestor.`;
+ else if(parent&&ep!==parent) msg+=`<span class="reparent">Parent is ${ep?ep.n:'none'}</span>, because its direct parent <b>${parent.n}</b> is not created at this level. The trace stays connected.`;
+ else msg+=parent?`Parent: ${parent.n}.`:'Root span.';
+ el.innerHTML=msg;
+}
+function setLevel(l,focus){
+ l=Math.max(0,Math.min(3,l)); prevLevel=level; level=l; slider.value=l;
+ lvEl.querySelectorAll('.lvl').forEach((b,i)=>{b.setAttribute('aria-checked',i===l);b.tabIndex=i===l?0:-1;b.classList.toggle('below',i<l)});
+ if(focus) lvEl.querySelectorAll('.lvl')[l].focus();
+ renderCfg(prevLevel!==level); renderTrace();
+ if(prevLevel!==level) try{const u=new URL(location);u.searchParams.set('verbosity',LV[l].k);history.replaceState(null,'',u)}catch(e){}
+}
+lvEl.addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)setLevel(+b.dataset.l)});
+lvEl.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();setLevel(level+d,true)}else if(e.key==='Home'){e.preventDefault();setLevel(0,true)}else if(e.key==='End'){e.preventDefault();setLevel(3,true)}});
+slider.addEventListener('input',()=>setLevel(+slider.value));
+document.querySelector('.cfg-tabs').addEventListener('click',e=>{const t=e.target.closest('.cfg-tab');if(!t)return;cfgTab=t.dataset.t;document.querySelectorAll('.cfg-tab').forEach(x=>x.setAttribute('aria-selected',x===t));renderCfg(false)});
+const tg=document.getElementById('tgrid');
+const pickSpan=r=>{selSpan=r.dataset.id;tg.querySelectorAll('.row').forEach(x=>x.classList.toggle('sel',x===r));renderInspect()};
+tg.addEventListener('click',e=>{const r=e.target.closest('.row');if(r)pickSpan(r)});
+tg.addEventListener('keydown',e=>{const r=e.target.closest('.row');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickSpan(r)}});
+const qp=new URLSearchParams(location.search).get('verbosity');
+const qi=LV.findIndex(x=>x.k===qp);
+level=prevLevel=qi>=0?qi:2; setLevel(level);
 
 /* ---------- Objections ---------- */
 const OB=[
  {w:[[C.eric3205broken,'ericmustin · #3205'],[C.dyladan3991,'dyladan · #3991']],q:'Dropping middle spans breaks traces.',a:`The level is applied when the span is created, through TracerConfig / Tracer.Enabled, so no context exists. Same semantics as enabled=false today (${a(SPEC+'issues/3867','#3867')}). No processor, no re-parenting.`},
- {w:[[SPEC+'issues/4828','dashpole · #4828'],[C.pdelewski3205,'pdelewski · #3205']],q:'Who decides what "debug" means? Severity sprawl.',a:'A small fixed set (e.g. basic / detailed), defined by semconv per span type, not by each library. Per-scope overrides for the rest.'},
+ {w:[[SPEC+'issues/4828','dashpole · #4828'],[C.pdelewski3205,'pdelewski · #3205']],q:'Who decides what "debug" means? Severity sprawl.',a:'A small fixed set (none / minimal / default / detailed), defined by semconv per span type, not by each library. Per-scope overrides for the rest.'},
  {w:[[C.eric3205anti,'ericmustin · #3205'],[C.pellared5345,'pellared · #5345']],q:'Just fix noisy instrumentation in each library.',a:'That has been the approach for 3+ years. The result is <a href="#approaches">seven different approaches</a> with different switches in every package and language.'},
  {w:[[C.tedsuo3983,'tedsuo · #3983'],[C.austin3983,'austinlparker · #3983']],q:'On-by-default matters for discoverability.',a:`Phase 1 keeps today's output as the default level. Only semconv-flagged detail moves to opt-in, which matches ${a(C.trask3983,'what the Java agent already does')}.`},
  {w:[[C.lmolkova3983,'lmolkova · #3983']],q:'Changing defaults is a breaking change.',a:'Ship the mechanism first (additive to a stable API). Move defaults per instrumentation under the existing stability rules.'},
