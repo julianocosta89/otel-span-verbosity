@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="The history of span verbosity proposals in OpenTelemetry, the gap it leaves, and a pitch for a trace verbosity level.">
+<meta name="description" content="The history of span verbosity proposals in OpenTelemetry, the gap it leaves, and a draft OTEP for a trace verbosity level.">
 <style>
 /* OpenTelemetry palette: blue #425CC7, yellow #F5A800 */
 :root{
@@ -188,7 +188,7 @@ details.item summary:hover{background:var(--surface-2)}
 .records li{display:flex;gap:8px;align-items:flex-start;color:var(--ink-2)}
 .records li i{flex:none;width:10px;height:10px;border-radius:3px;margin-top:6px}
 .records li.no{opacity:.45;text-decoration:line-through}
-.t1{background:var(--blue)} .t2{background:var(--yellow)}
+.t0{background:var(--ink-3)} .t1{background:var(--blue)} .t2{background:var(--yellow)}
 .t3{background:repeating-linear-gradient(135deg,var(--blue) 0 3px,color-mix(in srgb,var(--blue) 35%,transparent) 3px 6px)}
 
 .trace{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
@@ -308,7 +308,7 @@ footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:v
 <main>
 <!-- 00 -->
 <section id="top">
-  <p class="eyebrow">OpenTelemetry <b>·</b> Spec SIG pitch <b>·</b> Dec 2026</p>
+  <p class="eyebrow">OpenTelemetry <b>·</b> OTEP draft <b>·</b> Dec 2026</p>
   <h1>A verbosity level for traces</h1>
   <p class="lede">Logs have severity. Metrics have opt-in. Events are moving to severity. Traces have nothing, so default auto-instrumentation sends everything, and every language invents its own switches to turn the noise down.</p>
   <div class="stats">
@@ -337,7 +337,8 @@ footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:v
     <div class="stat"><b>7</b><span>ecosystems, each with its own noise knobs</span>
       <ul id="statApproaches"></ul></div>
   </div>
-  <div class="callout accent"><strong>The ask in one line:</strong> let instrumentation say "this span is detail", and let users set a threshold in <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/3877" target="_blank" rel="noopener"><code>TracerConfig</code></a> / declarative config, in the same way as <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/4612" target="_blank" rel="noopener"><code>minimum_severity</code></a> for logs and the <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/4809" target="_blank" rel="noopener"><code>OptIn</code> advisory</a> for metrics.</div>
+  <div class="callout accent"><strong>The ask in one line:</strong> let instrumentation declare a verbosity (<code>basic</code>, <code>normal</code> or <code>detailed</code>) when it starts a span, and let users set a threshold per scope in <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/3877" target="_blank" rel="noopener"><code>TracerConfig</code></a> / declarative config, in the same way as <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/4612" target="_blank" rel="noopener"><code>minimum_severity</code></a> for logs. Spans above the threshold are never created, so traces stay intact.</div>
+  <div class="callout"><strong>Status:</strong> pitched at the <a href="https://otelminutes.jcosta.dev/?sig=OpenTelemetry-Specification-SIG-Maintainers-Sync&amp;date=2026-12-01&amp;from=2026-11-01&amp;to=2026-12-07#transcript" target="_blank" rel="noopener">Spec SIG on 2026-12-01</a>, and now a <a href="https://github.com/julianocosta89/opentelemetry-specification/blob/trace-verbosity-otep/oteps/0000-trace-verbosity.md" target="_blank" rel="noopener">draft OTEP</a>. It reuses the suppression mechanism of the <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/5399" target="_blank" rel="noopener">Instrumentation Stability API OTEP (#5399)</a>.</div>
 </section>
 
 <!-- 01 -->
@@ -394,28 +395,30 @@ footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:v
 <section id="proposal">
   <p class="eyebrow">05 <b>·</b> The proposal</p>
   <h2>Additive, per scope, decided when the span is created</h2>
-  <p class="sub">The level is applied in the same place as <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/3877" target="_blank" rel="noopener"><code>TracerConfig.enabled</code></a> today: before the span exists. No span means no context, so child spans attach to the nearest recorded ancestor (<a href="https://github.com/open-telemetry/opentelemetry-specification/issues/3867" target="_blank" rel="noopener">spec#3867</a>). Traces stay intact without processors or re-parenting.</p>
+  <p class="sub">The level is applied in the same place as <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/3877" target="_blank" rel="noopener"><code>TracerConfig.enabled</code></a> today: before the span exists. A suppressed span is a non-recording span that wraps its parent's context, the same as a span from a disabled tracer, so child spans attach to the nearest recorded ancestor (<a href="https://github.com/open-telemetry/opentelemetry-specification/issues/3867" target="_blank" rel="noopener">spec#3867</a>). Traces stay intact without processors or re-parenting. The full design is in the <a href="https://github.com/julianocosta89/opentelemetry-specification/blob/trace-verbosity-otep/oteps/0000-trace-verbosity.md" target="_blank" rel="noopener">draft OTEP</a>.</p>
   <div class="asks">
-    <div class="ask"><div class="k">A · Advisory</div><h3>Instrumentation declares a level</h3><p>A span or tracer advisory ("detailed", or opt-in) defined in semconv. Mirrors the metrics <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/4809" target="_blank" rel="noopener"><code>OptIn</code></a> and the proposed <a href="https://github.com/open-telemetry/opentelemetry-specification/issues/5373" target="_blank" rel="noopener"><code>GetLogger</code> severity default</a>. This is the <a href="https://github.com/open-telemetry/semantic-conventions/issues/4236#issuecomment-6303777194" target="_blank" rel="noopener"><code>span_advisory</code> lmolkova floated</a>.</p></div>
-    <div class="ask"><div class="k">B · Threshold</div><h3>Users set a minimum</h3><p>A new field in <code>TracerConfig</code> and declarative config, analogous to <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/4612" target="_blank" rel="noopener"><code>LoggerConfig.minimum_severity</code></a>. Additive to the stable API.</p></div>
-    <div class="ask"><div class="k">C · Overrides</div><h3>Per scope, not one global switch</h3><p>The Collector's metric levels were called "crude" (<a href="https://github.com/open-telemetry/opentelemetry-collector/issues/10769" target="_blank" rel="noopener">collector#10769</a>). Per-scope overrides are part of v1.</p></div>
+    <div class="ask"><div class="k">A · API</div><h3>Instrumentation declares a verbosity</h3><p>An optional <code>Verbosity</code> when starting a span and on <code>Tracer.Enabled</code>: <code>BASIC</code> (10), <code>NORMAL</code> (20) or <code>DETAILED</code> (30). A span with no verbosity, like most manual spans, is never suppressed, the same as a log record with no severity.</p></div>
+    <div class="ask"><div class="k">B · Threshold</div><h3>Users set a maximum</h3><p><code>TracerConfig.verbosity</code>, <code>normal</code> by default, analogous to <a href="https://github.com/open-telemetry/opentelemetry-specification/pull/4612" target="_blank" rel="noopener"><code>LoggerConfig.minimum_severity</code></a>. Set with <code>OTEL_TRACES_VERBOSITY</code> or declarative config. Additive to the stable API.</p></div>
+    <div class="ask"><div class="k">C · Overrides</div><h3>Per scope, not one global switch</h3><p>The Collector's metric levels were called "crude" (<a href="https://github.com/open-telemetry/opentelemetry-collector/issues/10769" target="_blank" rel="noopener">collector#10769</a>). The threshold is set per scope through the <code>TracerConfigurator</code> from the start.</p></div>
+    <div class="ask"><div class="k">D · Semconv</div><h3>Semconv declares the level</h3><p>A <code>verbosity</code> property on span definitions, generated into instrumentation by Weaver. This gives <a href="https://github.com/open-telemetry/semantic-conventions/issues/4236" target="_blank" rel="noopener">semconv#4236</a> the mechanism it is missing.</p></div>
   </div>
 
-  <h3 style="margin-top:8px">Try it: <code>OTEL_TRACE_VERBOSITY</code></h3>
+  <h3 style="margin-top:8px">Try it: <code>OTEL_TRACES_VERBOSITY</code></h3>
   <p class="sub" style="margin-bottom:14px">Pick a level, drag the slider, or use the arrow keys. The config and the trace below update together. Click any span in the trace to see why it is (or isn't) recorded.</p>
   <div class="playground">
     <div class="pg-card">
       <div class="levels" id="levels" role="radiogroup" aria-label="Trace verbosity level"></div>
-      <input class="slider" id="slider" type="range" min="0" max="3" step="1" value="2" aria-label="Trace verbosity level">
-      <div class="ticks"><span>none</span><span>minimal</span><span>default</span><span>detailed</span></div>
-      <p class="credit">Level names follow <a href="https://github.com/open-telemetry/opentelemetry-specification/issues/3205#issuecomment-1431388771" target="_blank" rel="noopener">brettmc's suggestion on #3205</a> (quiet → <code>none</code>, normal → <code>default</code>).</p>
+      <input class="slider" id="slider" type="range" min="0" max="2" step="1" value="1" aria-label="Trace verbosity level">
+      <div class="ticks"><span>basic</span><span>normal</span><span>detailed</span></div>
+      <p class="credit">Level names match the Collector's internal telemetry levels. An earlier suggestion was <a href="https://github.com/open-telemetry/opentelemetry-specification/issues/3205#issuecomment-1431388771" target="_blank" rel="noopener">brettmc's on #3205</a>. There is no <code>none</code> level: to turn a whole scope off, use <code>enabled: false</code>.</p>
     </div>
     <div class="pg-card">
       <h3>What config could look like</h3>
-      <p class="hint">Illustrative. Neither the variable nor the field exists in the spec yet.</p>
+      <p class="hint">Illustrative, from the draft OTEP. None of this exists in the spec yet.</p>
       <div class="cfg-tabs" role="tablist">
         <button class="cfg-tab" type="button" role="tab" aria-selected="true" data-t="env">Environment variable</button>
         <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-t="yaml">Declarative config</button>
+        <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-t="code">Instrumentation (Go)</button>
       </div>
       <pre class="code" id="cfg"></pre>
       <ul class="records" id="records"></ul>
@@ -429,10 +432,11 @@ footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:v
     </div>
     <div class="trace-scroll"><div class="tgrid" id="tgrid" role="list"></div></div>
     <div class="legend2">
-      <span><i class="t1"></i>minimal: SERVER / CLIENT entry and exit</span>
-      <span><i class="t2"></i>default: middleware</span>
+      <span><i class="t1"></i>basic: calls between components</span>
+      <span><i class="t2"></i>normal: middleware</span>
       <span><i class="t3"></i>detailed: DNS and TCP connect</span>
-      <span style="opacity:.6">faded: not created at this level</span>
+      <span><i class="t0"></i>no verbosity (manual span): always recorded</span>
+      <span style="opacity:.6">faded: suppressed at this level</span>
     </div>
     <div class="inspect" id="inspect" aria-live="polite"></div>
   </div>
@@ -440,7 +444,13 @@ footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:v
   <div class="info" role="note">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
     <div><strong>Why not "just drop INTERNAL spans"?</strong>
-      <p>INTERNAL ≠ low value: scheduled jobs and root work are INTERNAL (<a href="https://github.com/open-telemetry/opentelemetry-specification/issues/4179" target="_blank" rel="noopener">spec#4179</a>, <a href="https://github.com/open-telemetry/opentelemetry-specification/issues/3983#issuecomment-2040642014" target="_blank" rel="noopener">trask on #3983</a>). Some users want <em>more</em> INTERNAL spans (<a href="https://github.com/open-telemetry/opentelemetry-java-instrumentation/issues/6529" target="_blank" rel="noopener">java#6529</a>). In the trace above, middleware and DNS/TCP spans are both INTERNAL, but they belong to different levels. A level covers both cases; a span-kind filter can't.</p></div>
+      <p>INTERNAL ≠ low value: scheduled jobs and root work are INTERNAL (<a href="https://github.com/open-telemetry/opentelemetry-specification/issues/4179" target="_blank" rel="noopener">spec#4179</a>, <a href="https://github.com/open-telemetry/opentelemetry-specification/issues/3983#issuecomment-2040642014" target="_blank" rel="noopener">trask on #3983</a>). Some users want <em>more</em> INTERNAL spans (<a href="https://github.com/open-telemetry/opentelemetry-java-instrumentation/issues/6529" target="_blank" rel="noopener">java#6529</a>). In the trace above, middleware and DNS/TCP spans are both INTERNAL, but they belong to different levels. The manual <code>calculateDiscount</code> span is INTERNAL too, but it declares no verbosity, so it is always recorded. A level covers all these cases; a span-kind filter can't.</p></div>
+  </div>
+
+  <div class="info" role="note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <div><strong>Why not reuse the stability level from #5399?</strong>
+      <p>Stability and verbosity describe different things. A DNS lookup span can be stable and still be detail, and a span does not become more important when it graduates to stable (<a href="https://otelminutes.jcosta.dev/?sig=OpenTelemetry-Specification-SIG-Maintainers-Sync&amp;date=2026-12-01&amp;from=2026-11-01&amp;to=2026-12-07#transcript-L79-L92" target="_blank" rel="noopener">Spec SIG, 2026-12-01</a>). The draft keeps them as two fields with the same shape: both come from semconv, both are checked when the span starts, and both suppress spans the same way. A span is recorded only if it passes both checks.</p></div>
   </div>
 </section>
 
@@ -462,7 +472,7 @@ footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:v
     <div class="col c"><h3>Raised concerns</h3><div id="pC"></div></div>
   </div>
   <footer>
-    Research compiled 2026-12-01 from the issue trackers of opentelemetry-specification, semantic-conventions, oteps, opentelemetry-configuration, opentelemetry-collector, community, weaver and the language instrumentation repos. Positions are paraphrased from public GitHub threads. Some searches hit GitHub's rate limit, so a few obscure threads may be missing. Source: <a href="https://github.com/julianocosta89/otel-span-verbosity" target="_blank" rel="noopener">julianocosta89/otel-span-verbosity</a>.
+    Research compiled 2026-12-01 and updated 2026-12-07 after the Spec SIG and Sampling SIG discussions, from the issue trackers of opentelemetry-specification, semantic-conventions, oteps, opentelemetry-configuration, opentelemetry-collector, community, weaver and the language instrumentation repos. Positions are paraphrased from public GitHub threads. Some searches hit GitHub's rate limit, so a few obscure threads may be missing. Draft OTEP: <a href="https://github.com/julianocosta89/opentelemetry-specification/blob/trace-verbosity-otep/oteps/0000-trace-verbosity.md" target="_blank" rel="noopener">0000-trace-verbosity.md</a>. Source: <a href="https://github.com/julianocosta89/otel-span-verbosity" target="_blank" rel="noopener">julianocosta89/otel-span-verbosity</a>.
   </footer>
 </section>
 </main>
@@ -496,6 +506,21 @@ const C={ // comment permalinks
  mvg3877:SPEC+'pull/3877#discussion_r1537920159',
  oberon406:GH+'weaver/issues/406#issuecomment-2402578805',
 };
+const MIN=(sig,date,l)=>`https://otelminutes.jcosta.dev/?sig=${sig}&date=${date}&from=2026-11-01&to=2026-12-07#transcript${l?'-'+l:''}`;
+const SPECSIG='OpenTelemetry-Specification-SIG-Maintainers-Sync', SAMP='Sampling-SIG';
+const M={ // meeting transcript permalinks (highlighted lines)
+ jackNoop:MIN(SPECSIG,'2026-12-01','L56-L62'),
+ davidApi:MIN(SPECSIG,'2026-12-01','L69-L71'),
+ jackOne:MIN(SPECSIG,'2026-12-01','L76-L78'),
+ orthogonal:MIN(SPECSIG,'2026-12-01','L79-L92'),
+ specSig:MIN(SPECSIG,'2026-12-01'),
+ transparent:MIN(SAMP,'2026-11-19','L228-L244'),
+ hint:MIN(SAMP,'2026-11-19','L278-L296'),
+ categories:MIN(SAMP,'2026-11-19','L297-L302'),
+ restitch:MIN(SAMP,'2026-11-19','L303-L306'),
+ samp19:MIN(SAMP,'2026-11-19'),
+};
+const OTEP='https://github.com/julianocosta89/opentelemetry-specification/blob/trace-verbosity-otep/oteps/0000-trace-verbosity.md';
 
 /* ---------- Timeline ---------- */
 const TL=[
@@ -514,9 +539,12 @@ const TL=[
  {d:'2026-10-12',repo:'spec',k:'stall',t:'spec#3205 and spec#3983 closed as not planned',u:SPEC+'issues/3983',p:`Both closed when they went stale (${a(SPEC+'issues/3205','#3205')}, ${a(SPEC+'issues/3983','#3983')}). Not rejected on design.`},
  {d:'2026-10-20',repo:'semconv',k:'hook',t:'semconv#4236: remove requirement_level from spans?',u:SC+'issues/4236',p:`dashpole: no opt-in in the Tracing API. ${a(C.lmolkova4236,'lmolkova')}: opt-in spans make sense long term; "one day we might get span_advisory".`},
  {d:'2026-10-24',repo:'spec',k:'win',t:'spec#4809: OptIn metric advisory merged',u:SPEC+'pull/4809',p:'The SIG asks for opt-in to be consistent across signals.'},
- {d:'2026-12',repo:'spec',k:'now',t:'Spec SIG: pitch a span verbosity level',u:'#proposal',p:'Close the gap: advisory + threshold + per-scope overrides.'},
+ {d:'2026-10-31',repo:'spec',k:'hook',t:'OTEP #5399: Instrumentation Stability API',u:SPEC+'pull/5399',p:'dashpole proposes a stability level on spans, instruments and log records, with a minimum per provider. Suppressed spans wrap the parent context, like a disabled tracer. Verbosity can reuse the same mechanism.'},
+ {d:'2026-11-19',repo:'sig',k:'ctx',t:'Sampling SIG: span importance and transparent spans',u:M.samp19,p:`${a(M.transparent,'PeterF778 and oertl')}: make skipped spans transparent and track the last recorded ancestor. ${a(M.hint,'dashpole')}: let instrumentation hint a lower sampling rate. ${a(M.categories,'jmacd')}: a few symbolic categories, each with its own rate.`},
+ {d:'2026-12-01',repo:'sig',k:'hook',t:'Spec SIG: trace verbosity pitched',u:M.specSig,p:`${a(M.jackNoop,'jack-berg')}: reuse the no-op behavior of a disabled tracer. ${a(M.davidApi,'dashpole')}: verbosity in the API, a threshold in the SDK, like logs. ${a(M.jackOne,'jack-berg')}: only one mechanism alongside #5399.`},
+ {d:'2026-12',repo:'spec',k:'now',t:'Draft OTEP: Trace Verbosity',u:OTEP,p:'Verbosity on span creation and Tracer.Enabled, a per-scope TracerConfig.verbosity threshold, and the same suppression as #5399.'},
 ];
-const REPOS={all:'All',spec:'Spec',semconv:'Semconv',oteps:'OTEPs',lang:'Languages',collector:'Collector',community:'Community'};
+const REPOS={all:'All',spec:'Spec',semconv:'Semconv',oteps:'OTEPs',lang:'Languages',collector:'Collector',community:'Community',sig:'SIG meetings'};
 function renderTL(f){
   document.getElementById('tl').innerHTML=TL.filter(x=>f==='all'||x.repo===f).map(x=>
    `<div class="tl" data-kind="${x.k}"><div class="date">${x.d}</div><div class="t">${x.u[0]==='#'?`<a href="${x.u}">${x.t}</a>`:a(x.u,x.t)}</div><p>${x.p}</p></div>`).join('');
@@ -529,6 +557,12 @@ chips(document.getElementById('tlFilters'),REPOS,renderTL);renderTL('all');
 
 /* ---------- Discussions ---------- */
 const D=[
+ {r:'spec',n:'#5399',u:SPEC+'pull/5399',t:'OTEP: Instrumentation Stability API',s:'open',m:'dashpole · opened 2026-10-31',
+  b:'Adds a <code>Stability</code> (Stable / Development) to spans, instruments and log records, and a <code>minimum_stability</code> threshold on providers. A suppressed span is a non-recording span that wraps the parent context: no new span ID, no sampler, no processors. The OTEP calls stability orthogonal to verbosity. The trace verbosity draft reuses this mechanism and can land with or without it.'},
+ {r:'sig',n:'Spec SIG',u:M.specSig,t:'Trace verbosity pitch',s:'meeting',m:'2026-12-01 · Specification SIG',
+  b:`${a(M.jackNoop,'jack-berg')}: suppression can reuse the no-op behavior of a disabled tracer, so children link to the original parent. ${a(M.davidApi,'dashpole')}: start less opinionated: pass verbosity in the API and set a threshold in the SDK, similar to logs, and leave span kinds out. ${a(M.jackOne,'jack-berg')}: verbosity and instrumentation stability (${a(SPEC+'pull/5399','#5399')}) intersect too much to have two mechanisms. ${a(M.orthogonal,'dashpole')}: they describe orthogonal things but should look similar; jack-berg agreed that both values come from semconv. dashpole offered to review an OTEP.`},
+ {r:'sig',n:'Sampling SIG',u:M.samp19,t:'Span importance, transparent spans and sampling hints',s:'meeting',m:'2026-11-19 · Sampling SIG',
+  b:`${a(M.transparent,'PeterF778 and oertl')}: ideally some spans are "transparent" in the SDK and pass their parent through; the last recorded ancestor's span ID and a count of skipped spans could go in tracestate. ${a(M.hint,'dashpole')}: instrumentation could pass a hint at span start so the sampler records some spans at a lower rate. ${a(M.categories,'jmacd')}: a few symbolic categories, each with its own rate. ${a(M.restitch,'robbkidd')}: no tail sampler today restitches a trace when it drops a span in the middle.`},
  {r:'spec',n:'#3205',u:SPEC+'issues/3205',t:'Equivalent of "logLevel" for spans',s:'stale',m:'Opened 2023-02 by svrnm · closed not planned 2026-10-12 · 45 comments',
   b:`Proposed a debug/info/warn/error-style level on spans, so detail can be dropped or sampled per level. ${a(C.brettmc3205,'brettmc')} (PHP) suggested <code>OTEL_TRACE_VERBOSITY</code> = quiet/minimal/normal/detailed; ${a(C.cyrille3205,'cyrille-leclerc')} noted that the Jenkins plugin already does something similar. <b>ericmustin</b> was against it: dropping middle spans ${a(C.eric3205broken,'breaks traces')}, and levels for spans are ${a(C.eric3205anti,'an anti-pattern')}. ${a(C.pdelewski3205,'pdelewski')}: importance depends on context. ${a(C.lmolkova3205,'lmolkova')}: samplers can't suppress spans, so a new "suppressed" outcome would be needed. ${a(C.dgb3205,'GC triage (danielgblanco)')}: helpful, but not something to prioritise now. Closed when it went stale.`},
  {r:'semconv',n:'#4236',u:SC+'issues/4236',t:'Remove requirement_level from Events and Spans',s:'open',m:'Opened 2026-10-20 by dashpole · untriaged',
@@ -566,8 +600,8 @@ const D=[
  {r:'community',n:'#3253',u:GH+'community/issues/3253',t:'OTel Unplugged roadmap voting results',s:'closed',m:'2026',
   b:'OPENTELEMETRY_TRACE_LEVEL ("Add a flag to control tracing verbosity") placed #18 with 15 points (2%).'},
 ];
-const SL={open:'open',merged:'merged',closed:'closed',stale:'closed · stale'};
-const DR={all:'All',spec:'spec',semconv:'semconv',oteps:'oteps',config:'config',weaver:'weaver',community:'community'};
+const SL={open:'open',merged:'merged',closed:'closed',stale:'closed · stale',meeting:'meeting'};
+const DR={all:'All',spec:'spec',semconv:'semconv',oteps:'oteps',config:'config',weaver:'weaver',community:'community',sig:'SIG meetings'};
 let dRepo='all';
 const strip=h=>h.replace(/<[^>]+>/g,'');
 function renderD(){
@@ -624,12 +658,11 @@ document.getElementById('apList').innerHTML=AP.map((x,i)=>`<article class="ap" i
 
 /* ---------- Verbosity playground ---------- */
 const LV=[
- {k:'none',d:'Context propagation only. Nothing recorded.'},
- {k:'minimal',d:'Entry and exit: SERVER, CLIENT, PRODUCER, CONSUMER, root jobs.'},
- {k:'default',d:'minimal + framework middleware.'},
- {k:'detailed',d:'default + DNS lookup and TCP connect.'},
+ {k:'basic',d:'The shape of the request: each call it receives or makes to another component (SERVER, CLIENT, PRODUCER, CONSUMER).'},
+ {k:'normal',d:'basic + spans useful on most traces, such as framework middleware. The default.'},
+ {k:'detailed',d:'normal + low-level detail: DNS lookup and TCP connect.'},
 ];
-const TIER={1:'minimal',2:'default',3:'detailed'};
+const TIER={0:'no verbosity',1:'basic',2:'normal',3:'detailed'};
 const TS=[ // id, name, kind, tier, parent, start, duration (ms)
  ['s1','GET /orders','SERVER',1,null,0,120],
  ['m1','middleware - cors','INTERNAL',2,'s1',2,3],
@@ -644,34 +677,60 @@ const TS=[ // id, name, kind, tier, parent, start, duration (ms)
  ['p1','POST /pricing','CLIENT',1,'m3',78,34],
  ['d3','dns.lookup pricing-svc','INTERNAL',3,'p1',78,3],
  ['n3','tcp.connect pricing-svc:443','INTERNAL',3,'p1',81,7],
+ ['x1','calculateDiscount','INTERNAL',0,'m3',112,5],
 ].map(([id,n,kind,tier,parent,st,du])=>({id,n,kind,tier,parent,st,du}));
 const byId=Object.fromEntries(TS.map(s=>[s.id,s]));
 const TOTAL=120;
-let level=2, prevLevel=2, selSpan='c1', cfgTab='env';
-const on=(s,l=level)=>l>=s.tier;
+let level=1, prevLevel=1, selSpan='c1', cfgTab='env';
+const on=(s,l=level)=>s.tier===0||l+1>=s.tier;
 const effParent=s=>{let p=s.parent?byId[s.parent]:null;while(p&&!on(p))p=p.parent?byId[p.parent]:null;return p};
 const depth=s=>{let d=0,p=effParent(s);while(p){d++;p=effParent(p)}return d};
 
 const lvEl=document.getElementById('levels'), slider=document.getElementById('slider');
-lvEl.innerHTML=LV.map((x,i)=>`<button class="lvl" type="button" role="radio" data-l="${i}"><span class="dot">${i}</span><span><span class="top"><b>${x.k}</b><span class="cnt">${TS.filter(s=>on(s,i)).length} spans</span></span><small>${x.d}</small></span></button>`).join('');
+lvEl.innerHTML=LV.map((x,i)=>`<button class="lvl" type="button" role="radio" data-l="${i}"><span class="dot">${(i+1)*10}</span><span><span class="top"><b>${x.k}</b><span class="cnt">${TS.filter(s=>on(s,i)).length} spans</span></span><small>${x.d}</small></span></button>`).join('');
 
 function renderCfg(changed){
  const k=LV[level].k, hl=s=>changed?`<span class="hl">${s}</span>`:s;
- const env=`<span class="c"># proposed (brettmc, #3205)</span>
-OTEL_TRACE_VERBOSITY=${hl(`<span class="v">${k}</span>`)}
-<span class="c"># none | minimal | default | detailed</span>`;
+ const env=`<span class="c"># proposed in the draft OTEP</span>
+OTEL_TRACES_VERBOSITY=${hl(`<span class="v">${k}</span>`)}
+<span class="c"># basic | normal | detailed (default: normal)</span>`;
  const yaml=`<span class="k">tracer_provider</span>:
   <span class="k">tracer_configurator/development</span>:
     <span class="k">default_config</span>:
       <span class="k">verbosity</span>: ${hl(`<span class="v">${k}</span>`)}  <span class="c"># new</span>
     <span class="k">tracers</span>:  <span class="c"># per-scope</span>
+      - <span class="k">name</span>: <span class="v">io.opentelemetry.netty-4.1</span>
+        <span class="k">config</span>:
+          <span class="k">verbosity</span>: <span class="v">detailed</span>  <span class="c"># new</span>
       - <span class="k">name</span>: <span class="v">io.opentelemetry.fs</span>
         <span class="k">config</span>:
-          <span class="k">enabled</span>: <span class="v">false</span> <span class="c"># exists today</span>`;
- document.getElementById('cfg').innerHTML=(cfgTab==='env'?env:yaml);
+          <span class="k">enabled</span>: <span class="v">false</span>  <span class="c"># exists today</span>`;
+ const res=t=>hl(`<span class="c">// ${l>=t?'recorded':'suppressed'} at ${k}</span>`), l=level+1;
+ const code=`<span class="c">// Incoming call: the shape of the request</span>
+ctx, span := tracer.Start(ctx, <span class="v">"GET /orders"</span>,
+    trace.WithSpanKind(trace.SpanKindServer),
+    trace.WithVerbosity(trace.<span class="k">VerbosityBasic</span>),
+) ${res(1)}
+
+<span class="c">// Middleware: useful on most traces</span>
+ctx, mw := tracer.Start(ctx, <span class="v">"middleware - auth"</span>,
+    trace.WithVerbosity(trace.<span class="k">VerbosityNormal</span>),
+) ${res(2)}
+
+<span class="c">// Connection detail: skip the work when it is suppressed</span>
+<span class="k">if</span> tracer.Enabled(ctx, trace.WithVerbosity(trace.<span class="k">VerbosityDetailed</span>)) {
+    ctx, dns := tracer.Start(ctx, <span class="v">"dns.lookup"</span>,
+        trace.WithVerbosity(trace.<span class="k">VerbosityDetailed</span>),
+    ) ${res(3)}
+    <span class="c">// ...</span>
+}
+
+<span class="c">// Manual span, no verbosity: never suppressed</span>
+ctx, d := tracer.Start(ctx, <span class="v">"calculateDiscount"</span>)`;
+ document.getElementById('cfg').innerHTML=({env,yaml,code})[cfgTab];
  document.getElementById('records').innerHTML=[
-  ['t1','SERVER and CLIENT spans',1],['t2','Middleware spans',2],['t3','DNS lookup and TCP connect spans',3]
- ].map(([c,t,tier])=>`<li class="${level>=tier?'':'no'}"><i class="${c}"></i>${t}${level>=tier?'':' (not created)'}</li>`).join('');
+  ['t1','Calls between components (SERVER, CLIENT)',1],['t2','Middleware spans',2],['t3','DNS lookup and TCP connect spans',3],['t0','Manual spans with no verbosity',0]
+ ].map(([c,t,tier])=>{const r=on({tier});return `<li class="${r?'':'no'}"><i class="${c}"></i>${t}${r?'':' (suppressed)'}</li>`}).join('');
 }
 function renderTrace(){
  const g=document.getElementById('tgrid');
@@ -691,22 +750,21 @@ function renderInspect(){
  const s=byId[selSpan], el=document.getElementById('inspect');
  if(!s){el.textContent='Click a span to inspect it.';return}
  const parent=s.parent?byId[s.parent]:null, ep=effParent(s);
- let msg=`<b>${s.n}</b> · ${s.kind} · ${s.du} ms · recorded from <code>${TIER[s.tier]}</code> up. `;
- if(level===0) msg+='At <code>none</code> nothing is recorded; the trace context still propagates to downstream services.';
- else if(!on(s)) msg+=`Not created at <code>${LV[level].k}</code>: no span and no context, so its children attach to the nearest recorded ancestor.`;
- else if(parent&&ep!==parent) msg+=`<span class="reparent">Parent is ${ep?ep.n:'none'}</span>, because its direct parent <b>${parent.n}</b> is not created at this level. The trace stays connected.`;
+ let msg=`<b>${s.n}</b> · ${s.kind} · ${s.du} ms · `+(s.tier===0?'no verbosity declared, so it is never suppressed by verbosity. ':`recorded from <code>${TIER[s.tier]}</code> up. `);
+ if(!on(s)) msg+=`Suppressed at <code>${LV[level].k}</code>: a non-recording span that wraps its parent's context, so its children attach to the nearest recorded ancestor.`;
+ else if(parent&&ep!==parent) msg+=`<span class="reparent">Parent is ${ep?ep.n:'none'}</span>, because its direct parent <b>${parent.n}</b> is suppressed at this level. The trace stays connected.`;
  else msg+=parent?`Parent: ${parent.n}.`:'Root span.';
  el.innerHTML=msg;
 }
 function setLevel(l,focus){
- l=Math.max(0,Math.min(3,l)); prevLevel=level; level=l; slider.value=l;
+ l=Math.max(0,Math.min(2,l)); prevLevel=level; level=l; slider.value=l;
  lvEl.querySelectorAll('.lvl').forEach((b,i)=>{b.setAttribute('aria-checked',i===l);b.tabIndex=i===l?0:-1;b.classList.toggle('below',i<l)});
  if(focus) lvEl.querySelectorAll('.lvl')[l].focus();
  renderCfg(prevLevel!==level); renderTrace();
  if(prevLevel!==level) try{const u=new URL(location);u.searchParams.set('verbosity',LV[l].k);history.replaceState(null,'',u)}catch(e){}
 }
 lvEl.addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)setLevel(+b.dataset.l)});
-lvEl.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();setLevel(level+d,true)}else if(e.key==='Home'){e.preventDefault();setLevel(0,true)}else if(e.key==='End'){e.preventDefault();setLevel(3,true)}});
+lvEl.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();setLevel(level+d,true)}else if(e.key==='Home'){e.preventDefault();setLevel(0,true)}else if(e.key==='End'){e.preventDefault();setLevel(2,true)}});
 slider.addEventListener('input',()=>setLevel(+slider.value));
 document.querySelector('.cfg-tabs').addEventListener('click',e=>{const t=e.target.closest('.cfg-tab');if(!t)return;cfgTab=t.dataset.t;document.querySelectorAll('.cfg-tab').forEach(x=>x.setAttribute('aria-selected',x===t));renderCfg(false)});
 const tg=document.getElementById('tgrid');
@@ -715,17 +773,19 @@ tg.addEventListener('click',e=>{const r=e.target.closest('.row');if(r)pickSpan(r
 tg.addEventListener('keydown',e=>{const r=e.target.closest('.row');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickSpan(r)}});
 const qp=new URLSearchParams(location.search).get('verbosity');
 const qi=LV.findIndex(x=>x.k===qp);
-level=prevLevel=qi>=0?qi:2; setLevel(level);
+level=prevLevel=qi>=0?qi:1; setLevel(level);
 
 /* ---------- Objections ---------- */
 const OB=[
- {w:[[C.eric3205broken,'ericmustin · #3205'],[C.dyladan3991,'dyladan · #3991']],q:'Dropping middle spans breaks traces.',a:`The level is applied when the span is created, through TracerConfig / Tracer.Enabled, so no context exists. Same semantics as enabled=false today (${a(SPEC+'issues/3867','#3867')}). No processor, no re-parenting.`},
- {w:[[SPEC+'issues/4828','dashpole · #4828'],[C.pdelewski3205,'pdelewski · #3205']],q:'Who decides what "debug" means? Severity sprawl.',a:'A small fixed set (none / minimal / default / detailed), defined by semconv per span type, not by each library. Per-scope overrides for the rest.'},
+ {w:[[M.jackOne,'jack-berg · Spec SIG']],q:'This is too close to the Instrumentation Stability API. We should not build both.',a:`They describe different things: a span can be stable and still be detail, and ${a(M.orthogonal,'dashpole called them orthogonal')}. They share one mechanism: the same suppression, the same Enabled check, the same TracerConfig pattern, and values that come from semconv. The draft can land with or without ${a(SPEC+'pull/5399','#5399')}.`},
+ {w:[[C.eric3205broken,'ericmustin · #3205'],[C.dyladan3991,'dyladan · #3991']],q:'Dropping middle spans breaks traces.',a:`The check happens when the span is started, through TracerConfig and Tracer.Enabled. A suppressed span is a non-recording span that wraps its parent's context, the same as a span from a disabled tracer (${a(SPEC+'issues/3867','#3867')}). No processor, no re-parenting.`},
+ {w:[[M.hint,'dashpole · Sampling SIG']],q:'Why not let the sampler record less important spans at a lower rate?',a:`Complementary, not an alternative. Dropping a span in the middle of a trace only keeps the tree intact if the dropped span is transparent, and ${a(M.restitch,'no tail sampler restitches trees today')}. The draft defines that behavior with a fixed threshold first. Per-level sampling rates are future work.`},
+ {w:[[SPEC+'issues/4828','dashpole · #4828'],[C.pdelewski3205,'pdelewski · #3205']],q:'Who decides what "debug" means? Severity sprawl.',a:'A small fixed set: basic, normal and detailed, the same names as the Collector\'s internal telemetry levels. Semconv declares the level for each span definition. The values are 10, 20 and 30, so a level can be added later without renumbering.'},
  {w:[[C.eric3205anti,'ericmustin · #3205'],[C.pellared5345,'pellared · #5345']],q:'Just fix noisy instrumentation in each library.',a:'That has been the approach for 3+ years. The result is <a href="#approaches">seven different approaches</a> with different switches in every package and language.'},
- {w:[[C.tedsuo3983,'tedsuo · #3983'],[C.austin3983,'austinlparker · #3983']],q:'On-by-default matters for discoverability.',a:`Phase 1 keeps today's output as the default level. Only semconv-flagged detail moves to opt-in, which matches ${a(C.trask3983,'what the Java agent already does')}.`},
- {w:[[C.lmolkova3983,'lmolkova · #3983']],q:'Changing defaults is a breaking change.',a:'Ship the mechanism first (additive to a stable API). Move defaults per instrumentation under the existing stability rules.'},
+ {w:[[C.tedsuo3983,'tedsuo · #3983'],[C.austin3983,'austinlparker · #3983']],q:'On-by-default matters for discoverability.',a:`The default threshold is normal, so only spans marked detailed are left out, and spans with no verbosity are never suppressed. This matches ${a(C.trask3983,'what the Java agent already does')}.`},
+ {w:[[C.lmolkova3983,'lmolkova · #3983']],q:'Changing defaults is a breaking change.',a:'Ship the mechanism first: it is additive to a stable API. Marking an existing span detailed changes the default output, so stable instrumentation treats it as a breaking change under the existing stability rules.'},
  {w:[[C.jackberg334,'jack-berg · config#334']],q:'Presets go against "what you see is what you get".',a:`It is a threshold, like ${a(SPEC+'pull/4612','LoggerConfig.minimum_severity')}, not a preset bundle. Every scope's effective setting stays explicit.`},
- {w:[[C.yuri158,'yurishkuro · OTEP #158']],q:'The level should travel with the trace.',a:'Out of scope for v1, which is per process. Note it as future work; a propagated level can build on the same advisory.'},
+ {w:[[C.yuri158,'yurishkuro · OTEP #158']],q:'The level should travel with the trace.',a:`Out of scope: the threshold is per process. The Sampling SIG discussed ${a(M.transparent,'recording the last recorded ancestor and the number of skipped spans in tracestate')}. That can build on this draft and is listed as future work.`},
  {w:[[C.mvg3877,'MadVikingGod · #3877']],q:'Go caches tracers, so runtime config changes are hard.',a:'The same constraint already applies to TracerConfig.enabled. A level adds no new problem.'},
 ];
 const objs=document.getElementById('objs');
@@ -739,17 +799,20 @@ objs.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.
 /* ---------- People ---------- */
 const PA=[
  ['lmolkova','Opt-in spans as a long-term goal; floated span_advisory. Kept #3205 open because on/off is not verbosity.',[[C.lmolkova4236,'semconv#4236'],[C.lmolkova3877,'spec#3877'],[C.lmolkova3205,'spec#3205']]],
- ['dashpole','Wants opt-in consistent across signals. Authored the metrics OptIn advisory and the span part of #4236.',[[SC+'issues/4236','semconv#4236'],[SPEC+'pull/4809','spec#4809'],[SPEC+'issues/4828','spec#4828']]],
+ ['dashpole','Authored the Instrumentation Stability API OTEP and the metrics OptIn advisory. At the Spec SIG: verbosity in the API, a threshold in the SDK; stability and verbosity are orthogonal. Offered to review an OTEP.',[[SPEC+'pull/5399','spec#5399'],[M.davidApi,'Spec SIG'],[M.orthogonal,'Spec SIG (orthogonal)'],[SPEC+'pull/4809','spec#4809']]],
  ['trask','Java agent already keeps INTERNAL-only instrumentations off by default, except scheduled jobs.',[[C.trask3983,'spec#3983'],[C.trask9787,'java#9787']]],
  ['svrnm','Original author of the logLevel-for-spans proposal.',[[SPEC+'issues/3205','spec#3205']]],
  ['brettmc','Proposed OTEL_TRACE_VERBOSITY = quiet / minimal / normal / detailed.',[[C.brettmc3205,'spec#3205']]],
+ ['jmacd','Sampling SIG: a few symbolic span categories, each with its own sampling rate.',[[M.categories,'Sampling SIG']]],
+ ['PeterF778','Sampling SIG: make skipped spans transparent in the SDK; keep the last recorded ancestor in tracestate.',[[M.transparent,'Sampling SIG']]],
+ ['oertl','Sampling SIG: also count the spans skipped between a span and its recorded ancestor.',[[M.transparent,'Sampling SIG']]],
  ['cyrille-leclerc','The Jenkins plugin already controls span verbosity.',[[C.cyrille3205,'spec#3205']]],
 ];
 const PC=[
  ['ericmustin','Dropping middle spans breaks traces; levels for spans are an anti-pattern.',[[C.eric3205broken,'spec#3205 (broken traces)'],[C.eric3205anti,'spec#3205 (anti-pattern)']]],
  ['tedsuo','Instrumentation should be on by default for discoverability.',[[C.tedsuo3983,'spec#3983']]],
  ['austinlparker','On-by-default matters for discoverability.',[[C.austin3983,'spec#3983']]],
- ['jack-berg','Against presets in config ("what you see is what you get"). Owns TracerConfig.',[[C.jackberg334,'config#334'],[SPEC+'pull/3877','spec#3877']]],
+ ['jack-berg','At the Spec SIG: verbosity and instrumentation stability intersect too much to have two mechanisms. Supports reusing the disabled-tracer behavior. Against presets in config ("what you see is what you get"). Owns TracerConfig.',[[M.jackOne,'Spec SIG'],[M.jackNoop,'Spec SIG (no-op)'],[C.jackberg334,'config#334'],[SPEC+'pull/3877','spec#3877']]],
  ['pellared','Prefers opt-in at the library level; skeptical of a shared instrumentation section.',[[C.pellared5345,'spec#5345'],[C.pellared545,'config#545']]],
  ['Kielek','Common instrumentation settings add complication.',[[C.kielek545,'config#545']]],
 ];
